@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0e0e12;
+  --foreground: #f2efe9;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-display: var(--font-archivo-black);
+  --font-sans: var(--font-archivo);
+
+  /* A MESA — hub escuro e neutro; cada card carrega a paleta do próprio jogo */
+  --color-ink: #17161a;
+  --color-paper: #f2efe9;
+  --color-panel: #1a1a20;
+  --color-line: #2c2c34;
+  --color-gray: #8b8a94;
+  --color-red: #ff3b2f;
+  --color-ok: #2f9e5b;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Fundo do hub — feltro escuro com vinheta, a "mesa" onde os jogos ficam */
+.hub-bg {
+  background:
+    radial-gradient(120% 80% at 50% 0%, #17171d 0%, #0e0e12 55%, #0a0a0d 100%);
+}
+
+.font-display {
+  font-family: var(--font-archivo-black), sans-serif;
+  letter-spacing: -0.03em;
+}
+
+/* Card de jogo — entra suave e levanta no hover */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.game-card {
+  animation: card-in 0.4s ease-out backwards;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.game-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+}
