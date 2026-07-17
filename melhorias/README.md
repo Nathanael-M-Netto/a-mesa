@@ -32,6 +32,8 @@ Auditoria de julho/2026: o que cada jogo tem de melhor e o que falta nos outros.
 
 Nota: a observação "o limite de chat só existe no FDP" ficou pra trás — o Sem Perdão **já tem** o mesmo cooldown de 15s (mesma implementação, portada). Quem não tem chat nenhum é La Corte e MiStory.
 
+⚠️ **Bug conhecido nos dois anti-spams (FDP e SP):** os chips de mensagem rápida chamam `onSend` direto e pulam o cooldown — dá pra spammar por eles. Correção descrita em [FDP.md](FDP.md) e [SEM-PERDAO.md](SEM-PERDAO.md); quem portar o chat pro La Corte/MiStory deve já levar a versão corrigida.
+
 ## O que cada jogo tem pra exportar
 
 - **Sem Perdão** — a referência de design/clean; reações emoji; o set de sons mais rico (flip, carimbo do veredito, tick do relógio, rodada ganha); modos de jogo; baralho customizável; a reconexão mais evoluída.

@@ -2,6 +2,9 @@
 
 Trazendo pro FDP o que o Sem Perdão tem de melhor.
 
+## 0. BUG: anti-spam não cobre as mensagens rápidas
+Os chips de provocação ("Chora mais!", "FDP!"…) chamam `onSend(t)` direto (`ChatPanel.tsx`, no `TAUNTS.map`), pulando o `submit()` — que é onde o cooldown mora. Dá pra metralhar os chips sem limite. **Correção:** extrair um `guardedSend(text)` que checa o cooldown, registra o timestamp na janela e só então chama `onSend`; usar tanto no input quanto nos chips, e desabilitar os chips durante o cooldown (mesmo visual do input). O mesmo bug existe no Sem Perdão — mesma correção lá.
+
 ## 1. Reações-relâmpago (emoji) — a maior ausência
 O SP tem `sendReaction` no `useMultiplayer` + emoji flutuando sobre o pod do jogador por alguns segundos (`GameBoard.tsx`, `REACTION_LIFETIME_MS`, últimas 24 na memória). O FDP não tem nada. Portar:
 - `Reaction` em `lib/types.ts`, `sendReaction`/`reactions` no hook (evento `reaction`, efêmero, fora do estado do jogo);

@@ -1,6 +1,5 @@
 // Registro central dos jogos da casa. Novo jogo = nova entrada aqui.
-// As URLs de produção vêm do .env (NEXT_PUBLIC_URL_*) pra não ficarem
-// hardcoded; sem a env, o card aponta pro repositório.
+// URLs de produção têm padrão aqui; NEXT_PUBLIC_URL_* no .env sobrescreve.
 
 export type GameStatus = "no-ar" | "beta" | "em-breve";
 
@@ -44,7 +43,7 @@ export const GAMES: Game[] = [
     status: "no-ar",
     engine: "base",
     repo: "https://github.com/JablesPoles/SEM-PERDAO",
-    playUrl: process.env.NEXT_PUBLIC_URL_SEM_PERDAO,
+    playUrl: process.env.NEXT_PUBLIC_URL_SEM_PERDAO ?? "https://sem-perdao.vercel.app/",
     cor: { fundo: "#f2efe9", texto: "#17161a", acento: "#ff3b2f" },
   },
   {
@@ -58,7 +57,7 @@ export const GAMES: Game[] = [
     status: "no-ar",
     engine: "familia",
     repo: "https://github.com/gabrielbueno99/FDP",
-    playUrl: process.env.NEXT_PUBLIC_URL_FDP,
+    playUrl: process.env.NEXT_PUBLIC_URL_FDP ?? "https://fdp-game-git-main-gabriel-bueno-s-projects1.vercel.app/",
     cor: { fundo: "#123524", texto: "#f4eddc", acento: "#c9a55a" },
   },
   {
@@ -72,7 +71,7 @@ export const GAMES: Game[] = [
     status: "no-ar",
     engine: "migracao",
     repo: "https://github.com/ppvaz/coup-game",
-    playUrl: process.env.NEXT_PUBLIC_URL_LA_CORTE,
+    playUrl: process.env.NEXT_PUBLIC_URL_LA_CORTE ?? "https://coup-game-swart.vercel.app/",
     cor: { fundo: "#221833", texto: "#efe6d8", acento: "#d4a94e" },
   },
   {
@@ -86,7 +85,7 @@ export const GAMES: Game[] = [
     status: "no-ar",
     engine: "migracao",
     repo: "https://github.com/GabrielVanzo/MiStory",
-    playUrl: process.env.NEXT_PUBLIC_URL_MISTORY,
+    playUrl: process.env.NEXT_PUBLIC_URL_MISTORY ?? "https://mistory-teal.vercel.app/",
     cor: { fundo: "#10131f", texto: "#e6e9f5", acento: "#7c8cf8" },
   },
 ];

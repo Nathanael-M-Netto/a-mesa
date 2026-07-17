@@ -13,18 +13,9 @@ npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000).
 
-## Configurando os links de "Jogar"
+## Links de "Jogar"
 
-As URLs de produção dos jogos não ficam no código — copie `.env.example` para `.env.local` e preencha:
-
-```
-NEXT_PUBLIC_URL_FDP=https://...
-NEXT_PUBLIC_URL_SEM_PERDAO=https://...
-NEXT_PUBLIC_URL_LA_CORTE=https://...
-NEXT_PUBLIC_URL_MISTORY=https://...
-```
-
-Sem a URL, o card mostra "URL NO .ENV" e o link do repositório continua funcionando.
+As URLs de produção dos jogos (deploys Vercel) são o padrão em [`src/lib/games.ts`](src/lib/games.ts). Pra apontar pra um preview/staging sem mexer no código, copie `.env.example` para `.env.local` e preencha as `NEXT_PUBLIC_URL_*` — a env sobrescreve o padrão.
 
 ## Adicionando um jogo
 

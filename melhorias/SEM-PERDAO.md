@@ -2,6 +2,9 @@
 
 O SP é a referência de design, sons e multiplayer — a lista aqui é curta.
 
+## 0. BUG: anti-spam não cobre as mensagens rápidas
+Os chips de provocação chamam `onSend(t)` direto (`ChatPanel.tsx`, no `TAUNTS.map`), pulando o `submit()` — que é onde o cooldown de 15s mora. Dá pra metralhar os chips sem limite. **Correção:** extrair um `guardedSend(text)` que checa o cooldown, registra o timestamp na janela e só então chama `onSend`; usar no input **e** nos chips, e desabilitar os chips durante o cooldown. O FDP tem o mesmo bug (mesma origem do código) — mesma correção lá.
+
 ## 1. Música ambiente com toggle (do FDP)
 O FDP tem `lib/music.ts` (loop ambiente em WebAudio, sintetizado, sem asset) + `MusicToggle` persistindo em `localStorage`, separado do mudo de efeitos. Portar com clima próprio do SP (algo mais tenso/minimal que o "cassino" do FDP).
 
