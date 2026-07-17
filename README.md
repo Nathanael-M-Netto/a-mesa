@@ -2,7 +2,7 @@
 
 Portal que reúne os jogos da casa num lugar só: [FDP](https://github.com/gabrielbueno99/FDP), [Sem Perdão](https://github.com/JablesPoles/SEM-PERDAO), [La Corte](https://github.com/ppvaz/coup-game) e [MiStory](https://github.com/GabrielVanzo/MiStory). Mesma base do Sem Perdão: Next.js 16 + Tailwind 4 + TypeScript.
 
-O estudo dos quatro repositórios e o plano de convergência pro motor base estão em [ARQUITETURA.md](ARQUITETURA.md).
+O estudo dos quatro repositórios e o plano de convergência pro motor base estão em [ARQUITETURA.md](ARQUITETURA.md). O diagnóstico das quedas de conexão está em [DIAGNOSTICO-QUEDAS.md](DIAGNOSTICO-QUEDAS.md), e a auditoria de paridade de features (o que falta em cada jogo) em [melhorias/](melhorias/README.md).
 
 ## Rodando
 
