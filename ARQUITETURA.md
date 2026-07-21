@@ -1,56 +1,121 @@
-# Estudo dos repositórios e plano de convergência
+# A Mesa — arquitetura compartilhada
 
-Análise feita em julho/2026 sobre os quatro jogos, com o objetivo declarado: **usar o motor do Sem Perdão como base de todos**, conectar tudo num hub agora e, futuramente, aproximar (ou unificar) os repositórios.
+Análise consolidada em julho de 2026 a partir do Sem Perdão (`main` e `experimento-3d`), FDP, La Corte e MiStory.
 
-## O motor base (SEM PERDÃO)
+## Princípio do produto
 
-O Sem Perdão é a referência porque separa as camadas do jeito certo:
+Os jogos mantêm identidade, regras e narrativa próprias. O que deve ser compartilhado é o **motor de experiência de mesa**:
 
-| Camada | Arquivo | O que faz |
-| --- | --- | --- |
-| Regras puras | `src/lib/game.ts` | Transições de estado sem React/UI (`initGame`, `apply*`, `advanceToNextRound`, `removePlayer`) |
-| Tipos | `src/lib/types.ts` | `GameState` completo, incluindo pilhas/pools que só o host enxerga |
-| Bots | `src/lib/ai.ts` | Jogam sobre a mesma API pura |
-| Sala online | `src/hooks/useMultiplayer.ts` | Host autoritativo via Supabase Realtime (broadcast, sem banco) |
-| Mesa | `src/components/GameBoard.tsx` | UI consumindo o estado redigido |
+- sala, presença, prontos, reconexão e migração de host;
+- identidade persistente do jogador;
+- chat, reações, áudio, timers e HUD;
+- runtime 3D, câmera, qualidade, pós-processo e descarte;
+- contrato entre estado autoritativo e projeção segura da mesa;
+- componentes de UI e padrões responsivos.
 
-Princípios que definem o motor (e que valem pra qualquer jogo novo):
+O Sem Perdão é a principal referência de produto e direção de arte. O `tabletop-stage` do La Corte é a principal referência de arquitetura gráfica. O FDP contribui com entrada rápida, PWA, música e maturidade mobile. O MiStory contribui com timer autoritativo, feed e placar.
 
-1. **Host autoritativo** — o host guarda o `GameState` completo, aplica as ações de todos e roda os bots.
-2. **Redação anti-trapaça** — cada convidado recebe uma cópia redigida (`redactStateFor`): nunca a mão dos outros, nunca as pilhas de compra. Campo novo com informação secreta tem que ser zerado na redação.
-3. **Sala por código, sem cadastro** — canal de broadcast do Supabase Realtime com prefixo próprio por jogo; vários jogos podem dividir o mesmo projeto Supabase.
-4. **Resiliência** — reconexão preserva assento/mão/pontos; a mesa joga pelo ausente; se o host cai, o próximo conectado assume.
-5. **Stack** — Next.js 16 (App Router) + React 19 + Tailwind 4 + TS strict; deploy Vercel via push; env só `NEXT_PUBLIC_SUPABASE_URL`/`ANON_KEY`.
+## A fronteira correta
 
-## Onde cada jogo está
+```text
+A MESA (hub e sala persistente)
+  ├── Sem Perdão
+  ├── FDP
+  ├── La Corte
+  ├── MiStory
+  └── Cassino (jogo futuro)
+        ├── Poker
+        └── Blackjack
+```
 
-### FDP (`gabrielbueno99/FDP`) — mesma família
-Fodinha. Já é Next 16 + Supabase Realtime + host autoritativo — é o irmão mais velho do Sem Perdão (o README do SP cita o FDP como origem do esquema). Diferenças: carrega `peerjs` (resquício, avaliar remoção), `three` (mesa 3D em `src/lib/three/*`), e o `useMultiplayer.ts` divergiu do do SP (que ganhou as melhorias mais recentes: reconexão, migração de host, redação mais rigorosa). **Trabalho: realinhar o `useMultiplayer`/redação com a versão do SP, não reescrever o jogo.**
+A Mesa não é um cassino. Sua temática é um salão clandestino de jogos de mesa. Cassino será uma experiência independente selecionável no hub; Poker e Blackjack são modos internos dele.
 
-### La Corte (`ppvaz/coup-game`) — migração planejada
-Coup. Vite + JS puro (`app.js` monolítico na raiz, ~`src/game/coup.js` com regras, `src/rooms/room.js`, Supabase já presente). Sem TypeScript, sem React, deploy Vercel com rewrite de `/sala/*`. As **regras** já estão razoavelmente isoladas em `src/game/coup.js` — o caminho é portar regras para `src/lib/game.ts` tipado dentro de um app na base Next, e ganhar de graça bots/reconexão/redação do motor.
+## O melhor de cada projeto
 
-### MiStory (`GabrielVanzo/MiStory`) — migração planejada (a mais distante)
-Enigmas de sim/não. Stack própria: Next 16 + Prisma 7/SQLite + **Socket.IO num servidor standalone** (`server.ts`), deploy Fly.io, Node 24 fixado por causa do `better-sqlite3` nativo. É o único com banco e servidor próprio. Na migração, o mestre da partida vira o "host autoritativo" natural; o acervo de enigmas (hoje no banco) pode virar dados estáticos + cartas customizadas em `localStorage`, como o baralho do SP. Migrar por último.
+### Sem Perdão — referência de identidade e UX
 
-## Plano de convergência
+- identidade indie coesa e brutal minimal;
+- lobby com avatar e lista de prontos;
+- personagens 3D e objetos diegéticos;
+- câmera por atos, reações físicas e áudio sintetizado;
+- chat, emojis, timer e transição de host;
+- regras puras + host autoritativo + estado redigido.
 
-**Fase 1 — Hub (este repo).** Portal com os 4 jogos, registro central em `src/lib/games.ts`, links de produção via env. Cada jogo continua no próprio repo/deploy.
+A branch `experimento-3d` é uma referência visual, não uma dependência. O salão reutiliza seus princípios (microcenário, câmera narrativa, low-poly e CRT), não as mais de 10 mil linhas do harness.
 
-**Fase 2 — Alinhar o FDP ao motor.** Trazer pro FDP o `useMultiplayer`/redação/reconexão do SP. É a validação de que o motor é extraível: o diff entre os dois `useMultiplayer.ts` é o mapa do que é motor e do que é jogo.
+### La Corte — referência do palco 3D
 
-**Fase 3 — Extrair o motor.** Quando FDP e SP rodarem sobre código idêntico de sala, extrair pacote compartilhado (ex.: `@mesa/engine`): canal Supabase, protocolo host↔convidado, redação genérica, reconexão, migração de host, timer, chat. Cada jogo fornece só `game.ts` (regras puras), `ai.ts` e a mesa.
+O fluxo arquitetural a preservar:
 
-**Fase 4 — Monorepo.** Workspaces npm: `apps/hub`, `apps/fdp`, `apps/sem-perdao`, `apps/la-corte`, `apps/mistory`, `packages/engine`. Deploys Vercel independentes por app (a Vercel suporta monorepo nativamente). Jogos novos nascem como `apps/novo-jogo` usando `packages/engine`.
+```text
+GameState autoritativo
+       ↓
+projectTableView(playerId)
+       ↓
+GameScene.sync(view)
+       ↓
+TabletopStage
+```
 
-**Fase 5 — Migrar La Corte e MiStory** pra base, nessa ordem (La Corte é menor e já usa Supabase).
+O `TabletopStage` cuida de WebGL, câmera, resize, perfil gráfico, pós-processo, interação e descarte. Não conhece Coup, cartas, juiz ou apostas. Essa separação já orienta `src/lib/three/TabletopStage.ts` neste repositório.
 
-### Sala por código no hub (ideia futura)
+### FDP — referência de acesso e mobile
 
-Hoje cada jogo tem código de 5 caracteres no próprio domínio. Quando tudo estiver no monorepo, o hub pode aceitar um código único e rotear pro jogo certo — basta o código ganhar um prefixo de jogo no canal (o SP já usa "prefixo próprio" nos canais; padronizar isso no engine).
+- sala por código sem cadastro;
+- fluxo curto para começar;
+- PWA, música, sons e reações;
+- reconexão e migração de host;
+- responsividade já testada em partidas reais.
 
-## Decisões deste hub
+O `GameBoard3D` antigo é acoplado ao FDP e não deve virar motor comum.
 
-- **Mesma base** do SP (Next 16 + Tailwind 4 + TS, `dev --webpack`) pra já nascer compatível com o futuro monorepo.
-- **Sem Supabase por enquanto** — o hub é estático; entra na Fase 3+ se ganhar lobby/roteador de salas.
-- **Identidade**: hub escuro e neutro ("a mesa" onde as cartas dos jogos ficam); cada card usa a paleta do próprio jogo (FDP cassino verde/dourado, SP brutal creme/vermelho, La Corte pergaminho/roxo, MiStory índigo).
+### MiStory — referência de conteúdo e placar
+
+- feed narrativo legível;
+- timer baseado em deadline do servidor;
+- leaderboard e avatares consistentes;
+- boa separação de features da sala.
+
+## O que foi implementado no hub
+
+### Contrato neutro
+
+`MesaGameDefinition` permite ao hub listar, enquadrar e abrir um jogo sem conhecer suas regras. O catálogo contém identidade 3D, jogadores, duração, status e links.
+
+`MesaRoom` já documenta o estado persistente futuro: código, host, status, jogo selecionado, jogadores, opções e sessão ativa.
+
+### Runtime visual
+
+`TabletopStage` foi reescrito em TypeScript a partir dos conceitos robustos do La Corte:
+
+- lazy-load do Three.js;
+- render target reduzido + CRT/vinheta;
+- câmera por atos com variante portrait;
+- arrasto, zoom e raycast;
+- três perfis de qualidade;
+- respeito a movimento reduzido;
+- resize e descarte de GPU.
+
+### Salão temático
+
+O salão tem identidade própria. Cada seleção aproxima a câmera e acende um microcenário:
+
+| Jogo | Representação no salão |
+| --- | --- |
+| Sem Perdão | cartas preta/brancas, martelo e luz vermelha |
+| FDP | feltro verde, mão de cartas e vira destacada |
+| La Corte | coroa, moedas e luz púrpura/dourada |
+| MiStory | livro/arquivo e interrogação iluminada |
+| Cassino | uma mesa dividida visualmente entre Poker e Blackjack |
+
+## Próximas camadas
+
+1. **Concluir o lobby visual**: teste coletivo, polimento de câmera, performance e acessibilidade.
+2. **Sala persistente d'A Mesa**: um código sobrevive à troca de jogo; jogadores confirmam prontos e voltam ao mesmo salão após o resultado.
+3. **Extrair `mesa-room`**: presença, chat, reações, reconexão, host, timers e projeção segura.
+4. **Adaptadores de jogo**: cada jogo oferece regras, opções, `projectTableView` e cena; o motor não conhece regras específicas.
+5. **Jogo Cassino**: primeiro Blackjack para validar banca/assentos/apostas de sessão; depois Poker sobre as primitivas comuns.
+
+## Regra de segurança
+
+O palco 3D recebe apenas uma projeção segura. Informações privadas não devem ser escondidas somente pela UI — elas não podem chegar ao cliente errado. Essa regra vale especialmente para mãos de FDP, La Corte e Poker.

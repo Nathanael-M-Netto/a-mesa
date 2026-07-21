@@ -1,8 +1,19 @@
-# A MESA — hub dos jogos da firma
+# A MESA — salão dos jogos da firma
 
-Portal que reúne os jogos da casa num lugar só: [FDP](https://github.com/gabrielbueno99/FDP), [Sem Perdão](https://github.com/JablesPoles/SEM-PERDAO), [La Corte](https://github.com/ppvaz/coup-game) e [MiStory](https://github.com/GabrielVanzo/MiStory). Mesma base do Sem Perdão: Next.js 16 + Tailwind 4 + TypeScript.
+Lobby 3D que reúne [Sem Perdão](https://github.com/JablesPoles/SEM-PERDAO), [FDP](https://github.com/gabrielbueno99/FDP), [La Corte](https://github.com/ppvaz/coup-game), [MiStory](https://github.com/GabrielVanzo/MiStory) e os próximos jogos da casa.
 
-O estudo dos quatro repositórios e o plano de convergência pro motor base estão em [ARQUITETURA.md](ARQUITETURA.md). O diagnóstico das quedas de conexão está em [DIAGNOSTICO-QUEDAS.md](DIAGNOSTICO-QUEDAS.md), e a auditoria de paridade de features (o que falta em cada jogo) em [melhorias/](melhorias/README.md).
+**A Mesa é o hub, não o Cassino.** Ela tem identidade própria de salão clandestino de jogos de mesa. Cada mesa física revela um microcenário da identidade do jogo selecionado. O futuro **Cassino** será um jogo separado dentro do hub e, depois de entrar nele, permitirá escolher Poker ou Blackjack.
+
+## O que existe agora
+
+- Salão WebGL interativo em Three.js, carregado sob demanda.
+- Mesas físicas selecionáveis por clique/raycast e por navegação 2D acessível.
+- Câmeras por atos: visão geral e aproximação temática de cada jogo.
+- Microcenários: tribunal e martelo, manilha e vira, coroa e moedas, arquivo de mistério e a futura mesa do Cassino.
+- Pós-processo retrô/CRT suave, qualidade gráfica ajustável e `prefers-reduced-motion`.
+- Áudio ambiente sintetizado opcional, sem arquivos externos.
+- Layout responsivo com fallback navegável caso WebGL não abra.
+- Catálogo e contrato tipado para novos jogos.
 
 ## Rodando
 
@@ -13,14 +24,28 @@ npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000).
 
-## Links de "Jogar"
+## Estrutura
 
-As URLs de produção dos jogos (deploys Vercel) são o padrão em [`src/lib/games.ts`](src/lib/games.ts). Pra apontar pra um preview/staging sem mexer no código, copie `.env.example` para `.env.local` e preencha as `NEXT_PUBLIC_URL_*` — a env sobrescreve o padrão.
+- `src/lib/mesa/game-contract.ts` — contrato neutro do hub, identidade e sala persistente futura.
+- `src/lib/games.ts` — catálogo único dos jogos e suas identidades visuais.
+- `src/lib/three/TabletopStage.ts` — runtime WebGL compartilhável, sem regras de jogo.
+- `src/lib/three/mesaLobbyScene.ts` — montagem do salão e dos microcenários.
+- `src/components/MesaLobby3D.tsx` — integração React, HUD, seleção e acessibilidade.
+- `JOGO-CASSINO.md` — fronteira e plano do próximo jogo (Poker + Blackjack).
 
 ## Adicionando um jogo
 
-Todo o catálogo vive em [`src/lib/games.ts`](src/lib/games.ts). Jogo novo = nova entrada no array `GAMES` (nome, descrição, jogadores, paleta do card, repo e env da URL). A home renderiza a partir do registro; não precisa mexer em componente.
+Adicione uma definição em `src/lib/games.ts`, escolha uma `SceneIdentity` e implemente os objetos representativos em `mesaLobbyScene.ts`. O hub só conhece nome, disponibilidade, apresentação e URL; regras e informações secretas continuam dentro do jogo.
 
-## Deploy (Vercel)
+As URLs de produção são os padrões do catálogo. Para apontar para staging, copie `.env.example` para `.env.local` e use as `NEXT_PUBLIC_URL_*`.
 
-Igual os outros: importa o repo no [vercel.com](https://vercel.com/new), adiciona as `NEXT_PUBLIC_URL_*` nas Environment Variables e pronto.
+## Documentação
+
+- [Arquitetura e convergência](ARQUITETURA.md)
+- [Próximo jogo: Cassino](JOGO-CASSINO.md)
+- [Diagnóstico das quedas de conexão](DIAGNOSTICO-QUEDAS.md)
+- [Auditoria de melhorias por jogo](melhorias/README.md)
+
+## Deploy
+
+Importe o repositório na Vercel. Não há variável obrigatória; as envs só sobrescrevem as URLs dos jogos.
