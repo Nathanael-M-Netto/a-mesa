@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0e0e12;
+  --background: #080706;
   --foreground: #f2efe9;
+  --paper: #f2efe9;
+  --ink: #111012;
+  --red: #ff3b2f;
+  --gold: #c9a55a;
 }
 
 @theme inline {
@@ -10,48 +14,767 @@
   --color-foreground: var(--foreground);
   --font-display: var(--font-archivo-black);
   --font-sans: var(--font-archivo);
+}
 
-  /* A MESA — hub escuro e neutro; cada card carrega a paleta do próprio jogo */
-  --color-ink: #17161a;
-  --color-paper: #f2efe9;
-  --color-panel: #1a1a20;
-  --color-line: #2c2c34;
-  --color-gray: #8b8a94;
-  --color-red: #ff3b2f;
-  --color-ok: #2f9e5b;
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--background);
 }
 
 body {
-  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-archivo), system-ui, sans-serif;
 }
 
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
 button {
   cursor: pointer;
+  font: inherit;
 }
 
-/* Fundo do hub — feltro escuro com vinheta, a "mesa" onde os jogos ficam */
-.hub-bg {
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 3px;
+}
+
+.mesa-shell {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
   background:
-    radial-gradient(120% 80% at 50% 0%, #17171d 0%, #0e0e12 55%, #0a0a0d 100%);
+    radial-gradient(circle at 50% 34%, #2a1810 0%, #0d0908 52%, #050404 100%);
 }
 
-.font-display {
+.mesa-canvas {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.screen-grain {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  opacity: 0.055;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.93' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+}
+
+.screen-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(0 0 0 / 12%) 4px
+  );
+}
+
+.mesa-header {
+  position: absolute;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
+  pointer-events: none;
+}
+
+.mesa-brand,
+.mesa-controls {
+  pointer-events: auto;
+}
+
+.mesa-brand {
+  flex-shrink: 0;
+}
+
+.brand-kicker {
+  display: block;
+  margin-bottom: 6px;
+  color: rgb(242 239 233 / 48%);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.27em;
+  text-transform: uppercase;
+}
+
+.mesa-brand h1 {
+  margin: 0;
+  color: var(--paper);
   font-family: var(--font-archivo-black), sans-serif;
-  letter-spacing: -0.03em;
+  font-size: clamp(30px, 4vw, 50px);
+  letter-spacing: -0.055em;
+  line-height: 0.88;
+  text-shadow: 0 5px 24px rgb(0 0 0 / 55%);
 }
 
-/* Card de jogo — entra suave e levanta no hover */
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+.mesa-brand h1 span {
+  color: var(--red);
 }
-.game-card {
-  animation: card-in 0.4s ease-out backwards;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+.mesa-controls {
+  display: flex;
+  gap: 7px;
 }
-.game-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.7);
+
+.mesa-controls button {
+  min-width: 103px;
+  min-height: 43px;
+  display: grid;
+  gap: 2px;
+  border: 1px solid rgb(242 239 233 / 18%);
+  padding: 7px 11px;
+  color: var(--paper);
+  background: rgb(11 9 9 / 72%);
+  text-align: left;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.mesa-controls button:hover {
+  border-color: rgb(201 165 90 / 70%);
+  background: rgb(20 15 12 / 88%);
+}
+
+.mesa-controls span {
+  color: rgb(242 239 233 / 40%);
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.17em;
+}
+
+.mesa-controls strong {
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.welcome-card {
+  position: absolute;
+  z-index: 14;
+  top: 50%;
+  left: 28px;
+  width: min(310px, 28vw);
+  padding: 22px 23px 21px;
+  border: 1px solid rgb(242 239 233 / 16%);
+  color: var(--paper);
+  background:
+    linear-gradient(135deg, rgb(22 17 14 / 91%), rgb(11 9 9 / 82%));
+  box-shadow: 0 30px 70px rgb(0 0 0 / 36%);
+  transform: translateY(-45%);
+  backdrop-filter: blur(14px);
+  animation: panel-in 540ms cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+.welcome-card::before,
+.table-details::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  bottom: 7px;
+  left: 7px;
+  border: 1px solid rgb(242 239 233 / 5%);
+  pointer-events: none;
+}
+
+.welcome-index,
+.welcome-hint {
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.welcome-card h2 {
+  margin: 17px 0 13px;
+  font-family: var(--font-archivo-black), sans-serif;
+  font-size: clamp(31px, 4vw, 52px);
+  letter-spacing: -0.055em;
+  line-height: 0.89;
+}
+
+.welcome-card p {
+  margin: 0 0 20px;
+  color: rgb(242 239 233 / 62%);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.welcome-hint {
+  display: block;
+  padding-top: 14px;
+  border-top: 1px solid rgb(242 239 233 / 12%);
+  color: rgb(242 239 233 / 34%);
+  letter-spacing: 0.12em;
+  line-height: 1.4;
+}
+
+.table-details {
+  --game-accent: #ff3b2f;
+  --game-background: #17161a;
+  --game-foreground: #f2efe9;
+  position: absolute;
+  z-index: 18;
+  top: 111px;
+  right: 28px;
+  bottom: 112px;
+  width: min(390px, 34vw);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 52%, transparent);
+  padding: 25px;
+  color: var(--game-foreground);
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--game-accent) 18%, transparent), transparent 45%),
+    color-mix(in srgb, var(--game-background) 92%, #080706);
+  box-shadow:
+    0 34px 90px rgb(0 0 0 / 54%),
+    inset 0 -4px 0 color-mix(in srgb, var(--game-accent) 72%, transparent);
+  backdrop-filter: blur(14px);
+  animation: details-in 520ms cubic-bezier(0.16, 0.8, 0.3, 1) both;
+}
+
+.details-close {
+  position: absolute;
+  z-index: 2;
+  top: 15px;
+  right: 15px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--game-foreground) 20%, transparent);
+  color: color-mix(in srgb, var(--game-foreground) 56%, transparent);
+  background: transparent;
+  font-size: 21px;
+  line-height: 1;
+  transition: 140ms ease;
+}
+
+.details-close:hover {
+  border-color: var(--game-accent);
+  color: var(--game-accent);
+}
+
+.details-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 45px;
+  padding-right: 35px;
+  color: color-mix(in srgb, var(--game-foreground) 42%, transparent);
+  font-family: monospace;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.details-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--game-accent);
+}
+
+.details-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.details-kicker {
+  margin: 35px 0 8px;
+  color: var(--game-accent);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.21em;
+  text-transform: uppercase;
+}
+
+.table-details h2 {
+  margin: 0;
+  font-family: var(--font-archivo-black), sans-serif;
+  font-size: clamp(35px, 4.5vw, 61px);
+  letter-spacing: -0.06em;
+  line-height: 0.86;
+  overflow-wrap: anywhere;
+}
+
+.table-details h2 em {
+  color: var(--game-accent);
+  font-style: normal;
+}
+
+.details-tagline {
+  margin: 12px 0 0;
+  color: var(--game-accent);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.details-description {
+  margin: 25px 0 22px;
+  color: color-mix(in srgb, var(--game-foreground) 70%, transparent);
+  font-size: 13px;
+  font-weight: 590;
+  line-height: 1.58;
+}
+
+.details-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--game-foreground) 13%, transparent);
+  background: color-mix(in srgb, var(--game-foreground) 10%, transparent);
+}
+
+.details-stats div {
+  min-width: 0;
+  padding: 12px;
+  background: color-mix(in srgb, var(--game-background) 95%, #080706);
+}
+
+.details-stats div:last-child {
+  grid-column: 1 / -1;
+}
+
+.details-stats dt {
+  margin-bottom: 4px;
+  color: color-mix(in srgb, var(--game-foreground) 34%, transparent);
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.details-stats dd {
+  margin: 0;
+  color: var(--game-foreground);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.details-note {
+  margin: 10px 0 0;
+  color: color-mix(in srgb, var(--game-foreground) 40%, transparent);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.details-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.open-table {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--game-accent);
+  padding: 0 17px;
+  color: var(--game-background);
+  background: var(--game-accent);
+  font-family: var(--font-archivo-black), sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.open-table:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+.open-table:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.open-table:disabled {
+  justify-content: center;
+  color: color-mix(in srgb, var(--game-foreground) 42%, transparent);
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.source-link {
+  color: color-mix(in srgb, var(--game-foreground) 45%, transparent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 140ms ease;
+}
+
+.source-link:hover {
+  color: var(--game-accent);
+}
+
+.game-dock {
+  position: absolute;
+  z-index: 30;
+  right: 50%;
+  bottom: 22px;
+  max-width: calc(100vw - 56px);
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 5px;
+  border: 1px solid rgb(242 239 233 / 14%);
+  background: rgb(9 7 7 / 86%);
+  box-shadow: 0 18px 60px rgb(0 0 0 / 48%);
+  transform: translateX(50%);
+  backdrop-filter: blur(14px);
+  scrollbar-width: none;
+}
+
+.game-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.dock-game {
+  --game-accent: #c9a55a;
+  --game-background: #17161a;
+  --game-foreground: #f2efe9;
+  position: relative;
+  min-width: 112px;
+  min-height: 51px;
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  padding: 7px 12px 7px 15px;
+  color: rgb(242 239 233 / 50%);
+  background: transparent;
+  text-align: left;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.dock-game::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 6px;
+  width: 2px;
+  background: var(--game-accent);
+  opacity: 0.3;
+}
+
+.dock-game:hover,
+.dock-game-selected {
+  border-color: color-mix(in srgb, var(--game-accent) 56%, transparent);
+  color: var(--game-foreground);
+  background: color-mix(in srgb, var(--game-background) 72%, transparent);
+}
+
+.dock-game-selected::before {
+  opacity: 1;
+  box-shadow: 0 0 9px var(--game-accent);
+}
+
+.dock-code {
+  color: var(--game-accent);
+  font-family: monospace;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.dock-name {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dock-game i {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--game-accent);
+  opacity: 0.45;
+}
+
+.stage-loading,
+.stage-fallback {
+  position: absolute;
+  z-index: 40;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  transform: translate(-50%, -50%);
+}
+
+.stage-loading span {
+  width: 32px;
+  height: 32px;
+  border: 2px solid rgb(242 239 233 / 12%);
+  border-top-color: var(--red);
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+
+.stage-loading strong,
+.stage-fallback strong {
+  color: rgb(242 239 233 / 62%);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+
+.stage-fallback {
+  width: min(340px, calc(100vw - 40px));
+  border: 1px solid rgb(255 59 47 / 38%);
+  padding: 20px;
+  color: var(--paper);
+  background: rgb(12 9 9 / 92%);
+  text-align: center;
+}
+
+.stage-fallback p {
+  margin: 0;
+  color: rgb(242 239 233 / 50%);
+  font-size: 11px;
+}
+
+.mesa-corner {
+  position: absolute;
+  z-index: 10;
+  bottom: 14px;
+  color: rgb(242 239 233 / 24%);
+  font-family: monospace;
+  font-size: 7px;
+  letter-spacing: 0.14em;
+  pointer-events: none;
+}
+
+.mesa-corner-left {
+  left: 20px;
+}
+
+.mesa-corner-right {
+  right: 20px;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translate(-18px, -45%); }
+  to { opacity: 1; transform: translate(0, -45%); }
+}
+
+@keyframes details-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+  .welcome-card {
+    width: 280px;
+  }
+
+  .table-details {
+    width: 360px;
+  }
+
+  .dock-game {
+    min-width: 103px;
+  }
+}
+
+@media (max-width: 680px) {
+  .mesa-header {
+    gap: 8px;
+    padding: max(14px, env(safe-area-inset-top)) 14px 0;
+  }
+
+  .brand-kicker {
+    margin-bottom: 4px;
+    font-size: 7px;
+  }
+
+  .mesa-brand h1 {
+    font-size: 31px;
+  }
+
+  .mesa-controls {
+    gap: 4px;
+  }
+
+  .mesa-controls button {
+    min-width: 0;
+    max-width: 82px;
+    min-height: 37px;
+    padding: 7px 9px;
+  }
+
+  .mesa-controls span {
+    display: none;
+  }
+
+  .mesa-controls strong {
+    overflow: hidden;
+    font-size: 7px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .welcome-card {
+    top: 89px;
+    left: 14px;
+    width: min(265px, calc(100vw - 28px));
+    padding: 17px 18px;
+    transform: none;
+    background: rgb(12 10 9 / 77%);
+  }
+
+  .welcome-card h2 {
+    margin: 11px 0 8px;
+    font-size: 34px;
+  }
+
+  .welcome-card p {
+    margin-bottom: 10px;
+    font-size: 10px;
+  }
+
+  .welcome-hint {
+    padding-top: 9px;
+    font-size: 7px;
+  }
+
+  .table-details {
+    top: auto;
+    right: 10px;
+    bottom: 83px;
+    left: 10px;
+    width: auto;
+    max-height: min(53vh, 440px);
+    padding: 19px;
+    animation-name: details-up;
+  }
+
+  .details-kicker {
+    margin-top: 19px;
+  }
+
+  .table-details h2 {
+    font-size: 37px;
+  }
+
+  .details-description {
+    margin: 14px 0;
+    font-size: 11px;
+  }
+
+  .details-stats div {
+    padding: 9px;
+  }
+
+  .details-actions {
+    padding-top: 13px;
+  }
+
+  .open-table {
+    min-height: 46px;
+  }
+
+  .game-dock {
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 10px;
+    max-width: none;
+    transform: none;
+  }
+
+  .dock-game {
+    min-width: 95px;
+    min-height: 48px;
+  }
+
+  .mesa-corner {
+    display: none;
+  }
+
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes details-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-card,
+  .table-details,
+  .stage-loading span {
+    animation: none;
+  }
+
+  .mesa-controls button,
+  .details-close,
+  .open-table,
+  .source-link,
+  .dock-game {
+    transition: none;
+  }
 }

@@ -15,14 +15,14 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "A MESA — os jogos da firma",
+  title: "A MESA — puxe uma cadeira",
   description:
-    "Hub dos jogos da casa: FDP, Sem Perdão, La Corte e MiStory. Sala por código, sem cadastro, direto no navegador.",
+    "Um salão 3D para escolher os jogos da firma: Sem Perdão, FDP, La Corte, MiStory e os próximos jogos da casa.",
   applicationName: "A Mesa",
   openGraph: {
-    title: "A MESA — os jogos da firma",
+    title: "A MESA — puxe uma cadeira",
     description:
-      "Hub dos jogos da casa: FDP, Sem Perdão, La Corte e MiStory. Sala por código, sem cadastro, direto no navegador.",
+      "Entre no salão, escolha uma mesa e jogue com a firma.",
     type: "website",
     locale: "pt_BR",
   },
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e0e12",
+  themeColor: "#080706",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
