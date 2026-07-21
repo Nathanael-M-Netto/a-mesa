@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import Link from "next/link";
 import {
   durationRange,
   ENGINE_LABEL,
@@ -263,7 +264,7 @@ export function MesaLobby3D() {
 
       <header className="mesa-header">
         <div className="mesa-brand">
-          <span className="brand-kicker">os jogos da firma</span>
+          <Link href="/" className="brand-kicker">← versão clássica · laboratório 3D</Link>
           <h1>
             A MESA<span>.</span>
           </h1>

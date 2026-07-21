@@ -78,6 +78,9 @@ O `GameBoard3D` antigo é acoplado ao FDP e não deve virar motor comum.
 
 ## O que foi implementado no hub
 
+O hub clássico permanece em `/`. O salão temático abaixo vive em `/3d` até
+passar pelo teste coletivo e substituir a entrada principal com segurança.
+
 ### Contrato neutro
 
 `MesaGameDefinition` permite ao hub listar, enquadrar e abrir um jogo sem conhecer suas regras. O catálogo contém identidade 3D, jogadores, duração, status e links.

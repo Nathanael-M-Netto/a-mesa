@@ -14,6 +14,13 @@
   --color-foreground: var(--foreground);
   --font-display: var(--font-archivo-black);
   --font-sans: var(--font-archivo);
+  --color-ink: #17161a;
+  --color-paper: #f2efe9;
+  --color-panel: #1a1a20;
+  --color-line: #2c2c34;
+  --color-gray: #8b8a94;
+  --color-red: #ff3b2f;
+  --color-ok: #2f9e5b;
 }
 
 * {
@@ -25,7 +32,7 @@ body {
   width: 100%;
   min-height: 100%;
   margin: 0;
-  overflow: hidden;
+  overflow-x: hidden;
   background: var(--background);
 }
 
@@ -48,6 +55,65 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 3px;
+}
+
+/* Hub clássico em /. O salão WebGL continua isolado em /3d. */
+.hub-bg {
+  background:
+    radial-gradient(120% 80% at 50% 0%, #17171d 0%, #0e0e12 55%, #0a0a0d 100%);
+}
+
+.font-display {
+  font-family: var(--font-archivo-black), sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.game-card {
+  animation: classic-card-in 0.4s ease-out backwards;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.game-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 48px -20px rgb(0 0 0 / 70%);
+}
+
+.hub-lab-link {
+  width: min(100%, 360px);
+  min-height: 58px;
+  display: grid;
+  gap: 3px;
+  margin: 28px auto 0;
+  border: 1px solid rgb(255 59 47 / 55%);
+  padding: 10px 16px;
+  color: var(--paper);
+  background: rgb(255 59 47 / 7%);
+  text-decoration: none;
+  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.hub-lab-link:hover {
+  border-color: var(--red);
+  background: rgb(255 59 47 / 13%);
+  transform: translateY(-2px);
+}
+
+.hub-lab-link span {
+  color: var(--red);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+}
+
+.hub-lab-link strong {
+  font-family: var(--font-archivo-black), sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+
+@keyframes classic-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .mesa-shell {
@@ -123,6 +189,12 @@ a:focus-visible {
   font-weight: 900;
   letter-spacing: 0.27em;
   text-transform: uppercase;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.brand-kicker:hover {
+  color: var(--paper);
 }
 
 .mesa-brand h1 {

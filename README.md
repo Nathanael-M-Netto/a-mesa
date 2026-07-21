@@ -1,11 +1,13 @@
 # A MESA — salão dos jogos da firma
 
-Lobby 3D que reúne [Sem Perdão](https://github.com/JablesPoles/SEM-PERDAO), [FDP](https://github.com/gabrielbueno99/FDP), [La Corte](https://github.com/ppvaz/coup-game), [MiStory](https://github.com/GabrielVanzo/MiStory) e os próximos jogos da casa.
+Hub que reúne [Sem Perdão](https://github.com/JablesPoles/SEM-PERDAO), [FDP](https://github.com/gabrielbueno99/FDP), [La Corte](https://github.com/ppvaz/coup-game), [MiStory](https://github.com/GabrielVanzo/MiStory) e os próximos jogos da casa.
 
 **A Mesa é o hub, não o Cassino.** Ela tem identidade própria de salão clandestino de jogos de mesa. Cada mesa física revela um microcenário da identidade do jogo selecionado. O futuro **Cassino** será um jogo separado dentro do hub e, depois de entrar nele, permitirá escolher Poker ou Blackjack.
 
 ## O que existe agora
 
+- `/` mantém o hub clássico, estável e direto.
+- `/3d` abriga o novo salão WebGL enquanto ele continua em laboratório.
 - Salão WebGL interativo em Three.js, carregado sob demanda.
 - Mesas físicas selecionáveis por clique/raycast e por navegação 2D acessível.
 - Câmeras por atos: visão geral e aproximação temática de cada jogo.
@@ -22,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000).
+Abra [http://localhost:3000](http://localhost:3000). O experimento fica em [http://localhost:3000/3d](http://localhost:3000/3d).
 
 ## Estrutura
 
