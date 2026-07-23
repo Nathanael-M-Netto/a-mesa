@@ -33,10 +33,16 @@ npm run lint
 npm test
 npm run build
 npm run clean
+npm run supabase:check
 ```
 
 `clean` remove apenas builds, caches e relatórios regeneráveis. Ele não remove
 assets, modelos, fontes, `.env.local` ou históricos Git.
+
+O setup remoto compartilhado de A Mesa/Cassino está documentado em
+[`supabase/README.md`](./supabase/README.md). O CLI fica disponível pela raiz;
+`npm run supabase:login` e `npm run supabase:link` vinculam a máquina ao
+projeto remoto sem colocar senha ou token no Git.
 
 ## Histórico da centralização
 
