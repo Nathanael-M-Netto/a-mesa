@@ -50,4 +50,11 @@ As URLs de produção são os padrões do catálogo. Para apontar para staging, 
 
 ## Deploy
 
-Importe o repositório na Vercel. Não há variável obrigatória; as envs só sobrescrevem as URLs dos jogos.
+O projeto principal usa o `vercel.json` da raiz do monorepo. Os jogos são
+deploys separados e entram pelo mesmo domínio através das variáveis
+`CASINO_ZONE_ORIGIN`, `FDP_ZONE_ORIGIN`, `SEM_PERDAO_ZONE_ORIGIN` e
+`CORTE_ZONE_ORIGIN`. Consulte o README da raiz para a tabela de projetos e
+Root Directories.
+
+As variáveis `NEXT_PUBLIC_URL_*` continuam opcionais e servem apenas para
+substituir uma zona por um endereço externo de staging.

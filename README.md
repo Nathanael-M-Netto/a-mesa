@@ -44,6 +44,35 @@ O setup remoto compartilhado de A Mesa/Cassino está documentado em
 `npm run supabase:login` e `npm run supabase:link` vinculam a máquina ao
 projeto remoto sem colocar senha ou token no Git.
 
+## Deploy na Vercel
+
+O Hub funciona como zona principal e cada jogo conserva seu próprio build. Na
+Vercel, conecte o mesmo repositório a um projeto por aplicação:
+
+| Projeto | Root Directory |
+| --- | --- |
+| A Mesa | `.` |
+| Cassino | `cassino` |
+| FDP | `FDP` |
+| Sem Perdão | `SEM-PERDAO` |
+| La Corte | `coup-game` |
+
+Depois dos quatro deploys de jogos, configure no projeto **A Mesa** as
+variáveis de produção abaixo com a origem pública de cada projeto, sem a rota
+final:
+
+```text
+CASINO_ZONE_ORIGIN=https://<projeto-cassino>.vercel.app
+FDP_ZONE_ORIGIN=https://<projeto-fdp>.vercel.app
+SEM_PERDAO_ZONE_ORIGIN=https://<projeto-sem-perdao>.vercel.app
+CORTE_ZONE_ORIGIN=https://<projeto-la-corte>.vercel.app
+```
+
+As zonas preservam as URLs públicas `/cassino`, `/fdp`, `/sem-perdao` e
+`/la-corte` dentro do domínio principal. As chaves Supabase pertencem ao
+projeto do jogo correspondente; a chave ElevenLabs nunca é necessária em
+runtime e não deve ser adicionada à Vercel.
+
 ## Histórico da centralização
 
 A raiz é o único repositório Git. Os cinco históricos que existiam antes da
