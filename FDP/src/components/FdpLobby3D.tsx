@@ -163,11 +163,12 @@ export function FdpLobby3D() {
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerUp);
 
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
     let frame = 0;
     const render = () => {
       frame = requestAnimationFrame(render);
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const elapsed = timer.getElapsed();
       yaw = THREE.MathUtils.lerp(yaw, targetYaw, 0.075);
       frameCamera();
       guests.forEach((guest, index) => {
