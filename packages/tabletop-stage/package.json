@@ -1,0 +1,21 @@
+{
+  "name": "@a-mesa/tabletop-stage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runtime WebGL, câmeras, enquadramento e telemetria compartilhados d'A Mesa",
+  "exports": {
+    ".": "./tabletopStage.ts",
+    "./benchmark": "./frameBenchmark.ts",
+    "./framing": "./framing.ts",
+    "./camera-rig": "./camera-rig.js",
+    "./projectile-cam": "./projectile-cam.js"
+  },
+  "dependencies": {
+    "@a-mesa/tabletop-core": "file:../tabletop-core",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@types/three": "^0.185.1"
+  }
+}

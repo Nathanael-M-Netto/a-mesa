@@ -1,0 +1,27 @@
+# Dependências e saídas regeneráveis
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+**/dist/
+coverage/
+**/coverage/
+.turbo/
+**/.turbo/
+
+# Segredos locais — os exemplos continuam versionados
+.env*
+**/.env*
+!.env.example
+!**/.env.example
+
+# Auditoria local e sistema
+.audit/
+.migration-history/
+screenshots/
+**/screenshots/
+*.log
+.DS_Store
+**/.DS_Store
+.claude/settings.local.json

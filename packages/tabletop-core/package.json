@@ -1,0 +1,32 @@
+{
+  "name": "@a-mesa/tabletop-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Contratos compartilhados de câmera, física, apresentação e canal seguro d'A Mesa",
+  "scripts": {
+    "test": "node --test"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./viewport": {
+      "types": "./viewport.d.ts",
+      "default": "./viewport.js"
+    },
+    "./physics": {
+      "types": "./physics.d.ts",
+      "default": "./physics.js"
+    },
+    "./preferences": {
+      "types": "./preferences.d.ts",
+      "default": "./preferences.js"
+    },
+    "./secure-channel": {
+      "types": "./secure-channel.d.ts",
+      "default": "./secure-channel.js"
+    }
+  }
+}

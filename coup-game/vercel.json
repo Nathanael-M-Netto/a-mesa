@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/la-corte/sala/(.*)", "destination": "/la-corte/index.html" },
+    { "source": "/la-corte/3d", "destination": "/la-corte/index.html" }
+  ]
+}
