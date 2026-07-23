@@ -14,6 +14,16 @@ const targets = [
   "FDP/coverage",
   "SEM-PERDAO/coverage",
   "coup-game/coverage",
+  "hub/test-results",
+  "cassino/test-results",
+  "FDP/test-results",
+  "SEM-PERDAO/test-results",
+  "coup-game/test-results",
+  "hub/playwright-report",
+  "cassino/playwright-report",
+  "FDP/playwright-report",
+  "SEM-PERDAO/playwright-report",
+  "coup-game/playwright-report",
   ".audit",
 ];
 

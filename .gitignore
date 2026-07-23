@@ -21,6 +21,10 @@ coverage/
 .migration-history/
 screenshots/
 **/screenshots/
+test-results/
+**/test-results/
+playwright-report/
+**/playwright-report/
 *.log
 .DS_Store
 **/.DS_Store
