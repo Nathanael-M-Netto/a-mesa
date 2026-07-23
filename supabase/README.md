@@ -7,10 +7,14 @@ pelo Git.
 ## Vincular o CLI
 
 ```bash
+cd /Users/nathanael.mariano-ext/Sites/fdp
 npm run supabase:login
 npm run supabase:link
 npm run supabase:check
 ```
+
+Os mesmos scripts também podem ser executados dentro de `hub/`; o workspace
+encaminha a chamada para a configuração única da raiz.
 
 `supabase:link` solicita a senha real do Postgres quando necessário. A URL com
 `[YOUR-PASSWORD]` é apenas um modelo e não deve ser salva no repositório.

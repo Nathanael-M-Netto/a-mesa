@@ -6,7 +6,11 @@
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "supabase:check": "npm --prefix .. run supabase:check --",
+    "supabase:login": "npm --prefix .. run supabase:login --",
+    "supabase:link": "npm --prefix .. run supabase:link --",
+    "supabase:status": "npm --prefix .. run supabase:status --"
   },
   "dependencies": {
     "@a-mesa/tabletop-core": "file:../packages/tabletop-core",
