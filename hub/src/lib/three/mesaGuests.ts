@@ -121,12 +121,52 @@ function bubbleTexture(text: string): THREE.CanvasTexture {
   return texture;
 }
 
-// ── Paletas por família ─────────────────────────────────────────────────────
+/** Crachá do tribunal clandestino (do drawCracha do reus.ts, enxuto). */
+let cracha: THREE.CanvasTexture | null = null;
+function badgeTexture(): THREE.CanvasTexture {
+  if (cracha) return cracha;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 80;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Canvas 2D indisponível.");
+  const grad = context.createLinearGradient(0, 0, 128, 80);
+  grad.addColorStop(0, "#181719");
+  grad.addColorStop(0.52, "#33291f");
+  grad.addColorStop(1, "#141316");
+  context.fillStyle = grad;
+  context.fillRect(0, 0, 128, 80);
+  context.strokeStyle = "#b18442";
+  context.lineWidth = 5;
+  context.strokeRect(3, 3, 122, 74);
+  context.fillStyle = "#b18442";
+  context.fillRect(7, 7, 114, 21);
+  context.fillStyle = "#17161a";
+  context.font = "700 11px Archivo, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText("RÉU · TURNO DA NOITE", 64, 18);
+  context.fillStyle = "#f2efe9";
+  context.font = "700 22px Archivo Black, sans-serif";
+  context.fillText("RÉU", 64, 49);
+  context.font = "700 9px Archivo, sans-serif";
+  context.fillText("SEM PERDÃO", 64, 68);
+  cracha = new THREE.CanvasTexture(canvas);
+  cracha.colorSpace = THREE.SRGBColorSpace;
+  cracha.magFilter = THREE.NearestFilter;
+  cracha.minFilter = THREE.NearestFilter;
+  cracha.generateMipmaps = false;
+  return cracha;
+}
 
-const ROBE_COLORS = [0x8f201b, 0x625d63, 0x25243a, 0x48563b, 0x4a2a5e, 0x1e4744];
-const ROBE_ACCENTS = [0xd8ccb2, 0xa97d3e, 0xff3b2f, 0xe3b341, 0xa06bff];
-const COURT_COLORS = [0x452b61, 0x2d3f6b, 0x5c2434, 0x35543f, 0x4a3568];
-const COURT_TRIMS = [0xc69b42, 0xd8c9a6, 0xb07c32, 0xe0d3b0];
+// ── Paletas por família (as mesmas dos jogos de origem) ─────────────────────
+
+// Sem Perdão — COR_ROBE e COR_ACENTO do reus.ts (o Júri Encapuzado).
+const ROBE_COLORS = [0x8f201b, 0x625d63, 0x25243a, 0x48563b, 0x4a2a5e, 0x8a4c1f, 0x1e4744, 0xb3a98f];
+const ROBE_ACCENTS = [0xd8ccb2, 0xa97d3e, 0xff3b2f, 0x43d9d4, 0xe3b341, 0xa06bff];
+// La Corte — ROBES do figures.js (mantos de veludo) + ouro da gargantilha.
+const COURT_COLORS = [0x52252c, 0x1e3a45, 0x3e3821, 0x352547, 0x23372b, 0x473221];
+const COURT_GOLD = 0xd9b56b;
 const JACKET_COLORS = [0x15171a, 0x5c1528, 0xd8cdb4, 0x1b4a3a, 0x1d2440];
 const BAR_COLORS = [0x1f653e, 0xc79a1f, 0x263d72, 0xa33a24, 0x276069, 0x8a8577];
 const SHIRT_COLORS = [0xe2d2ac, 0x1a1a1c, 0x8f2733];
@@ -134,6 +174,76 @@ const SKIN_COLORS = [0xe8bd97, 0xc08a5e, 0x8a5a3c, 0x5f3d2a];
 const HAIR_COLORS = [0x201410, 0x4b2c20, 0x0f0d0c, 0x6b4a2a, 0x8a8a8a];
 
 const FACES = ["calm", "grin", "sharp", "sleepy"] as const;
+
+// ── Capuz em ogiva do cultista (portado de reus.ts) ─────────────────────────
+// A silhueta do Sem Perdão vem daqui: a casca do capuz tem uma abertura em
+// ogiva virada pra mesa, com o vazio preto e a carinha luminosa dentro.
+
+function meiaAberturaOgiva(v: number): number {
+  const pontos: Array<readonly [number, number]> = [
+    [0, 0.015], [0.14, 0.025], [0.24, 0.13], [0.36, 0.48], [0.49, 0.67],
+    [0.66, 0.61], [0.82, 0.36], [0.94, 0.04], [1, 0.015],
+  ];
+  let valor = pontos[pontos.length - 1][1];
+  for (let i = 1; i < pontos.length; i += 1) {
+    const anterior = pontos[i - 1];
+    const atual = pontos[i];
+    if (v <= atual[0]) {
+      const k = THREE.MathUtils.smoothstep(v, anterior[0], atual[0]);
+      valor = THREE.MathUtils.lerp(anterior[1], atual[1], k);
+      break;
+    }
+  }
+  return valor;
+}
+
+function hoodShell(): THREE.BufferGeometry {
+  const raio = 0.42;
+  const colunas = 24;
+  const linhas = 18;
+  const posicoes: number[] = [];
+  const indices: number[] = [];
+  for (let y = 0; y <= linhas; y += 1) {
+    const v = y / linhas;
+    const theta = v * Math.PI;
+    const abertura = meiaAberturaOgiva(v);
+    const arco = Math.PI * 2 - abertura * 2;
+    for (let x = 0; x <= colunas; x += 1) {
+      const phi = abertura + arco * (x / colunas);
+      const sen = Math.sin(theta);
+      posicoes.push(raio * sen * Math.sin(phi), raio * Math.cos(theta), raio * sen * Math.cos(phi));
+    }
+  }
+  for (let y = 0; y < linhas; y += 1) {
+    for (let x = 0; x < colunas; x += 1) {
+      const a = y * (colunas + 1) + x;
+      const b = a + colunas + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute("position", new THREE.Float32BufferAttribute(posicoes, 3));
+  geometria.setIndex(indices);
+  geometria.computeVertexNormals();
+  return geometria;
+}
+
+function hoodRim(material: THREE.Material): THREE.Mesh {
+  const raio = 0.42;
+  const pontos: THREE.Vector3[] = [];
+  const borda = (v: number, lado: -1 | 1) => {
+    const theta = v * Math.PI;
+    const phi = meiaAberturaOgiva(v) * lado;
+    const sen = Math.sin(theta);
+    return new THREE.Vector3(raio * sen * Math.sin(phi), raio * Math.cos(theta), raio * sen * Math.cos(phi) + 0.008);
+  };
+  for (let i = 0; i <= 20; i += 1) pontos.push(borda(THREE.MathUtils.lerp(0.105, 0.945, i / 20), -1));
+  for (let i = 20; i >= 0; i -= 1) pontos.push(borda(THREE.MathUtils.lerp(0.105, 0.945, i / 20), 1));
+  const curva = new THREE.CatmullRomCurve3(pontos, true, "centripetal");
+  const aro = new THREE.Mesh(new THREE.TubeGeometry(curva, 52, 0.027, 6, true), material);
+  aro.castShadow = true;
+  return aro;
+}
 
 // ── Corpos ──────────────────────────────────────────────────────────────────
 
@@ -151,56 +261,82 @@ function buildCultista(random: () => number, accent: number): Body {
   const cloth = standard(robeColor, 0.94);
   const trim = standard(accentColor, 0.7);
 
-  // Túnica drapeada com o perfil do reus.ts, porém estreitada: o original é
-  // calibrado para assentos em raio 5.15 e aqui a mesa tem raio 2.1 — no
-  // tamanho de origem o cultista vira um borrão que cobre metade do tampo.
+  // Túnica drapeada — o perfil do reus.ts, estreitado ~65% (a mesa do salão é
+  // menor que a do jogo, senão o cultista cobre metade do tampo).
   const robeProfile = [
     [0.02, 0.0], [0.55, 0.02], [0.53, 0.28], [0.49, 0.58],
     [0.44, 0.86], [0.38, 1.1], [0.3, 1.3], [0.22, 1.42],
   ].map(([r, y]) => new THREE.Vector2(r, y));
-  group.add(part(new THREE.LatheGeometry(robeProfile, 18), cloth));
+  group.add(part(new THREE.LatheGeometry(robeProfile, 20), cloth));
 
-  const cord = part(new THREE.TorusGeometry(0.4, 0.026, 7, 18), trim, [0, 0.66, 0]);
+  // Corda de seita na cintura + pingente caído (COR_ACENTO).
+  const cord = part(new THREE.TorusGeometry(0.4, 0.023, 8, 20), trim, [0, 0.43, 0]);
   cord.rotation.x = Math.PI / 2;
   group.add(cord);
-  group.add(part(new THREE.CylinderGeometry(0.022, 0.022, 0.24, 7), trim, [0.12, 0.52, 0.38]));
+  group.add(part(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 8), trim, [0.12, 0.33, 0.38]));
 
+  // Cowl curto nos ombros: liga cabeça e túnica.
   const cowlProfile = [
     [0.44, 0.0], [0.4, 0.12], [0.35, 0.24], [0.29, 0.34], [0.24, 0.4],
   ].map(([r, y]) => new THREE.Vector2(r, y));
-  group.add(part(new THREE.LatheGeometry(cowlProfile, 18), cloth, [0, 1.13, 0]));
+  group.add(part(new THREE.LatheGeometry(cowlProfile, 20), cloth, [0, 1.05, 0]));
 
-  // Capuz com abertura funda: dentro, o vazio preto e a carinha que brilha.
+  // ── Capuz em ogiva (a assinatura do cultista) ──
   const head = new THREE.Group();
-  const hood = part(
-    new THREE.SphereGeometry(0.3, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
-    cloth,
+  const shellGroup = new THREE.Group();
+  const shell = new THREE.Mesh(
+    hoodShell(),
+    new THREE.MeshStandardMaterial({ color: robeColor, roughness: 0.95, side: THREE.DoubleSide }),
   );
-  head.add(hood);
-  const void_ = part(
-    new THREE.SphereGeometry(0.24, 12, 10),
-    new THREE.MeshBasicMaterial({ color: 0x08070a }),
-  );
+  shell.castShadow = true;
+  // Aro acolchoado nas duas bordas do recorte, levemente puxado pro acento.
+  const rimColor = new THREE.Color(robeColor).lerp(new THREE.Color(accentColor), 0.16).multiplyScalar(1.08);
+  const rim = hoodRim(new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.85 }));
+  shellGroup.add(shell, rim);
+  // Capuz maior no topo, abertura funda virada pra baixo/pra mesa.
+  shellGroup.scale.set(0.72, 0.82, 0.68);
+  head.add(shellGroup);
+
+  // O vazio: esfera preta fosca preenchendo o interior; o rosto mora nela.
+  const void_ = part(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshBasicMaterial({ color: 0x0a090c }));
   void_.castShadow = false;
+  void_.scale.set(1.04, 1.12, 0.94);
+  void_.position.z = -0.01;
   head.add(void_);
+
+  // Carinha luminosa (juiz em vermelho; senão o acento claro ou creme).
+  const faceGlow = random() > 0.7
+    ? "#ff3b2f"
+    : `#${accentColor.toString(16).padStart(6, "0")}`;
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(0.3, 0.22),
     new THREE.MeshBasicMaterial({
-      map: faceTexture(pick(FACES, random), `#${accentColor.toString(16).padStart(6, "0")}`),
+      map: faceTexture(pick(FACES, random), faceGlow),
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     }),
   );
-  face.position.set(0, -0.015, 0.21);
+  face.position.set(0, 0.0, 0.19);
   head.add(face);
-  head.position.set(0, 1.52, 0);
-  head.rotation.x = 0.1;
+  head.position.set(0, 1.42, 0.05);
+  head.rotation.x = 0.12; // debruçado sobre a mesa
   group.add(head);
 
-  // Luvas flutuantes apoiadas na mesa.
+  // Crachá de escritório na túnica — a credencial do tribunal clandestino.
+  const badge = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.26, 0.16),
+    new THREE.MeshBasicMaterial({ map: badgeTexture(), transparent: true, toneMapped: false }),
+  );
+  badge.position.set(-0.16, 0.72, 0.4);
+  badge.rotation.set(0.1, 0.1, -0.04);
+  group.add(badge);
+  // Cordão do crachá.
+  group.add(part(new THREE.TorusGeometry(0.16, 0.008, 5, 14, Math.PI), trim, [-0.16, 0.9, 0.36]));
+
+  // Luvas flutuantes apoiadas na mesa (Rayman).
   const arms = [-1, 1].map((side) => {
-    const glove = part(new THREE.SphereGeometry(0.12, 10, 8), cloth, [side * 0.44, 1.04, 0.36]);
+    const glove = part(new THREE.SphereGeometry(0.11, 10, 8), cloth, [side * 0.42, 0.95, 0.4]);
     glove.scale.set(1, 0.78, 1.15);
     group.add(glove);
     return glove;
@@ -209,72 +345,76 @@ function buildCultista(random: () => number, accent: number): Body {
   return { group, head, arms };
 }
 
-/** Cortesão de La Corte: casaco de gola, capa e gorjeira. */
-function buildCortesao(random: () => number, accent: number): Body {
+/**
+ * Nobre de La Corte — a mesma silhueta do createNoble (figures.js): manto de
+ * veludo cônico, cabeça, cabelo escuro em calota e a GARGANTILHA DE OURO no
+ * peito, que é a assinatura do cortesão. Olhos escuros pontuais.
+ */
+function buildCortesao(random: () => number): Body {
   const group = new THREE.Group();
-  const coatColor = pick(COURT_COLORS, random);
-  const trimColor = random() > 0.4 ? pick(COURT_TRIMS, random) : accent;
-  const coat = standard(coatColor, 0.86);
-  const trim = standard(trimColor, 0.52, 0.28);
-  const skin = standard(pick(SKIN_COLORS, random), 0.92);
+  const robeColor = pick(COURT_COLORS, random);
+  const robe = new THREE.MeshStandardMaterial({
+    color: robeColor,
+    roughness: 0.92,
+    emissive: new THREE.Color(robeColor).multiplyScalar(0.035),
+  });
+  const gold = new THREE.MeshStandardMaterial({ color: COURT_GOLD, roughness: 0.28, metalness: 0.72 });
+  const skinColor = [0xa46f55, 0x6e4939, 0xc19171][Math.floor(random() * 3) % 3];
+  const skin = standard(skinColor, 0.9);
+  const dark = standard(0x28201b, 0.9);
 
-  const coatProfile = [
-    [0.04, 0.0], [0.74, 0.03], [0.7, 0.32], [0.62, 0.68], [0.5, 1.0], [0.4, 1.2],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
-  group.add(part(new THREE.LatheGeometry(coatProfile, 16), coat));
+  // Manto: cone largo na base (mesma proporção do figures.js, reduzida).
+  const bodyMesh = part(new THREE.CylinderGeometry(0.29, 0.48, 0.86, 10), robe, [0, 0.43, 0]);
+  group.add(bodyMesh);
 
-  // Capa sobre um ombro só — silhueta de corte, não de sobretudo.
-  const cape = part(
-    new THREE.SphereGeometry(0.66, 14, 10, 0, Math.PI * 1.15, 0, Math.PI * 0.55),
-    standard(trimColor, 0.9),
-    [0, 1.12, -0.04],
-  );
-  cape.scale.set(1, 1.25, 0.86);
-  cape.rotation.y = -0.5;
-  group.add(cape);
-
-  const placket = part(new THREE.BoxGeometry(0.12, 0.72, 0.05), trim, [0, 0.82, 0.48]);
-  group.add(placket);
-
-  // Gorjeira (ruff) — o detalhe que grita renascença.
-  const ruff = part(new THREE.TorusGeometry(0.3, 0.09, 8, 18), standard(0xe8e2d2, 0.94), [0, 1.34, 0]);
-  ruff.rotation.x = Math.PI / 2;
-  group.add(ruff);
+  // Gargantilha de ouro achatada no colarinho — o detalhe-marca.
+  const collar = part(new THREE.TorusGeometry(0.28, 0.037, 8, 18), gold, [0, 0.9, 0.14]);
+  collar.scale.set(1, 0.52, 1);
+  collar.rotation.x = Math.PI / 2;
+  group.add(collar);
+  // Medalhão pendurado da gargantilha.
+  group.add(part(new THREE.SphereGeometry(0.04, 8, 6), gold, [0, 0.78, 0.24]));
 
   const head = new THREE.Group();
-  head.add(part(new THREE.SphereGeometry(0.26, 14, 11), skin));
-  const hair = part(
-    new THREE.SphereGeometry(0.268, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.56),
-    standard(pick(HAIR_COLORS, random), 0.95),
-    [0, 0.04, 0],
-  );
-  group.add(hair);
-  head.add(hair);
-  if (random() > 0.45) {
-    const hat = part(new THREE.CylinderGeometry(0.3, 0.32, 0.1, 12), standard(coatColor, 0.8), [0, 0.26, 0]);
-    head.add(hat);
-    head.add(part(new THREE.SphereGeometry(0.06, 8, 6), trim, [0.22, 0.31, 0.06]));
+  const skull = part(new THREE.SphereGeometry(0.23, 14, 10), skin);
+  skull.scale.set(0.9, 1.08, 0.88);
+  head.add(skull);
+  // Cabelo/gorro escuro em calota, achatado (o `dark` do figures.js).
+  const cap = part(new THREE.SphereGeometry(0.235, 12, 8), dark);
+  cap.scale.set(1.03, 0.55, 1);
+  cap.position.set(0, 0.15, 0.03);
+  head.add(cap);
+  // Chapéu de corte com pena, em metade dos nobres.
+  if (random() > 0.5) {
+    const brim = part(new THREE.CylinderGeometry(0.3, 0.3, 0.035, 14), dark, [0, 0.18, 0]);
+    head.add(brim);
+    const crown = part(new THREE.CylinderGeometry(0.17, 0.19, 0.16, 12), robe, [0, 0.27, 0]);
+    head.add(crown);
+    const feather = part(new THREE.ConeGeometry(0.03, 0.28, 5), gold, [0.14, 0.36, -0.02]);
+    feather.rotation.z = -0.5;
+    head.add(feather);
   }
   const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.3, 0.22),
+    new THREE.PlaneGeometry(0.28, 0.2),
     new THREE.MeshBasicMaterial({
-      map: faceTexture(pick(FACES, random), "#1b1418"),
+      map: faceTexture(pick(FACES, random), "#140f0a"),
       transparent: true,
       depthWrite: false,
     }),
   );
-  face.position.set(0, 0.01, 0.245);
+  face.position.set(0, 0.0, 0.205);
   head.add(face);
-  head.position.set(0, 1.56, 0);
+  head.position.set(0, 1.12, 0);
   group.add(head);
 
+  // Mãos pousadas sobre a mesa, mangas do manto.
   const arms = [-1, 1].map((side) => {
     const arm = new THREE.Group();
-    arm.add(part(new THREE.CapsuleGeometry(0.1, 0.4, 4, 8), coat, [0, -0.2, 0]));
-    arm.add(part(new THREE.SphereGeometry(0.115, 9, 7), skin, [0, -0.46, 0.06]));
-    arm.position.set(side * 0.56, 1.06, 0.22);
-    arm.rotation.x = -0.5;
-    arm.rotation.z = side * 0.18;
+    arm.add(part(new THREE.CapsuleGeometry(0.09, 0.34, 4, 8), robe, [0, -0.17, 0]));
+    arm.add(part(new THREE.SphereGeometry(0.1, 9, 7), skin, [0, -0.4, 0.05]));
+    arm.position.set(side * 0.42, 0.86, 0.3);
+    arm.rotation.x = -0.62;
+    arm.rotation.z = side * 0.16;
     group.add(arm);
     return arm;
   });
@@ -382,7 +522,7 @@ export function createLobbyGuest(options: {
     options.family === "cultista"
       ? buildCultista(random, options.accent)
       : options.family === "cortesao"
-        ? buildCortesao(random, options.accent)
+        ? buildCortesao(random)
         : buildSalao(random, options.accent, !!options.bar);
 
   const group = new THREE.Group();
