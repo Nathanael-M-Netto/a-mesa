@@ -16,6 +16,9 @@ const GUEST_FAMILY: Record<SceneIdentity, GuestFamily> = {
   // O FDP ainda não tem elenco próprio: usa a base do Cassino com paleta de bar.
   fodinha: "salao",
   misterio: "salao",
+  // Jogos parceiros (externos): reusam a base neutra por enquanto.
+  arena: "salao",
+  minhocas: "salao",
 };
 
 type TableLayout = {
@@ -63,6 +66,20 @@ const TABLE_LAYOUT: Record<string, TableLayout> = {
     camera: [0, 5.12, 7.95],
     portraitCamera: [0, 6.92, 10.75],
     compactCamera: [0, 5.5, 8.45],
+  },
+  "zero-testemunhas": {
+    position: [0, 0, 0],
+    rotation: 0,
+    camera: [0, 5.15, 7.95],
+    portraitCamera: [0, 6.95, 10.8],
+    compactCamera: [0, 5.5, 8.45],
+  },
+  minhocas: {
+    position: [0, 0, 0],
+    rotation: 0,
+    camera: [0, 5.1, 7.9],
+    portraitCamera: [0, 6.9, 10.75],
+    compactCamera: [0, 5.48, 8.4],
   },
 };
 
@@ -182,6 +199,38 @@ const MOODS: Record<SceneIdentity | "overview", SceneMood> = {
     dust: 0xf2c46b,
     dustOpacity: 0.45,
     post: { grain: 0.007, vignette: 0.8, steps: 128, scanline: 0.005 },
+  },
+  // Arena FPS: concreto frio, luz de refletor e brasa vermelha. Seco e duro.
+  arena: {
+    background: 0x121212,
+    fogDensity: 0.028,
+    hemiSky: 0x9aa0a2,
+    hemiGround: 0x0c0c0c,
+    hemiIntensity: 1.5,
+    keyColor: 0xff5a3c,
+    keyIntensity: 150,
+    exposure: 1.04,
+    floor: 0x171717,
+    rug: 0x241010,
+    dust: 0xff6a4a,
+    dustOpacity: 0.22,
+    post: { grain: 0.015, vignette: 0.9, steps: 72, scanline: 0.01 },
+  },
+  // Terreno de minhoca: campo verde de fim de tarde, claro e brincalhão.
+  minhocas: {
+    background: 0x1e3226,
+    fogDensity: 0.014,
+    hemiSky: 0xcfe3b4,
+    hemiGround: 0x22331f,
+    hemiIntensity: 2.6,
+    keyColor: 0xf2d98a,
+    keyIntensity: 165,
+    exposure: 1.3,
+    floor: 0x2c4a30,
+    rug: 0x3a5a34,
+    dust: 0xf0e2a0,
+    dustOpacity: 0.4,
+    post: { grain: 0.006, vignette: 0.7, steps: 128, scanline: 0.004 },
   },
 };
 
@@ -684,6 +733,88 @@ function addThemeBackdrop(group: THREE.Group, game: MesaGameDefinition): void {
       thread.rotation.z = index % 2 ? 0.42 : -0.36;
       thread.castShadow = false;
     }
+  } else if (scene === "arena") {
+    // Fundo de arena: parede de concreto, tela de alambrado e um placar
+    // vermelho aceso. Jogo externo, então é uma vitrine do que espera lá.
+    const concrete = addBox(
+      group,
+      [5.2, 4.3, 0.16],
+      [0, 3.05, -2.7],
+      new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.98 }),
+    );
+    concrete.receiveShadow = true;
+    // Alambrado: grade fina em X, o cerco da jaula.
+    const wireMaterial = new THREE.MeshBasicMaterial({
+      color: 0x3a3a3a,
+      toneMapped: false,
+      transparent: true,
+      opacity: 0.7,
+    });
+    for (let index = -5; index <= 5; index += 1) {
+      const post = mesh(new THREE.BoxGeometry(0.03, 4.0, 0.02), wireMaterial, { cast: false });
+      post.position.set(index * 0.46, 3.0, -2.58);
+      group.add(post);
+      const rung = mesh(new THREE.BoxGeometry(5.0, 0.03, 0.02), wireMaterial, { cast: false });
+      rung.position.set(0, 1.5 + index * 0.42, -2.57);
+      group.add(rung);
+    }
+    // Placar/holofote vermelho.
+    const scoreboard = addBox(group, [1.7, 0.7, 0.1], [0, 4.15, -2.62], MATERIAL.darkWood);
+    scoreboard.receiveShadow = false;
+    const glow = mesh(
+      new THREE.PlaneGeometry(1.4, 0.42),
+      new THREE.MeshBasicMaterial({ color: 0xff4530, toneMapped: false }),
+      { cast: false, receive: false },
+    );
+    glow.position.set(0, 4.15, -2.55);
+    group.add(glow);
+    [-2.4, 2.4].forEach((x) => {
+      const spot = mesh(
+        new THREE.SphereGeometry(0.16, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffd0a0, toneMapped: false }),
+        { cast: false, receive: false },
+      );
+      spot.position.set(x, 4.4, -2.4);
+      group.add(spot);
+    });
+  } else if (scene === "minhocas") {
+    // Fundo de terreno: colinas verdes em camadas, nuvem e sol de fim de tarde.
+    const sky = addBox(
+      group,
+      [6.4, 4.6, 0.14],
+      [0, 3.1, -2.75],
+      new THREE.MeshStandardMaterial({ color: 0x2a4a34, roughness: 1 }),
+    );
+    sky.receiveShadow = true;
+    const sun = mesh(
+      new THREE.CircleGeometry(0.5, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf7e6a2, toneMapped: false }),
+      { cast: false, receive: false },
+    );
+    sun.position.set(1.7, 4.1, -2.66);
+    group.add(sun);
+    // Colinas em camadas, tons de verde subindo.
+    [[0x3a5a34, 2.2, 5.6], [0x2f5230, 1.8, 4.6], [0x274733, 1.45, 3.6]].forEach(
+      ([color, y, width], layer) => {
+        const hill = mesh(
+          new THREE.CircleGeometry(width as number, 24, 0, Math.PI),
+          new THREE.MeshStandardMaterial({ color: color as number, roughness: 1 }),
+          { cast: false },
+        );
+        hill.position.set(layer % 2 ? 1.1 : -1.1, y as number, -2.64 + layer * 0.02);
+        group.add(hill);
+      },
+    );
+    // Nuvem fofa low-poly.
+    [[-1.9, 3.9, 0.34], [-1.55, 3.98, 0.26], [-2.2, 3.95, 0.24]].forEach(([x, y, r]) => {
+      const puff = mesh(
+        new THREE.SphereGeometry(r as number, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0xe9efe0, roughness: 1 }),
+        { cast: false },
+      );
+      puff.position.set(x as number, y as number, -2.5);
+      group.add(puff);
+    });
   } else {
     addBox(group, [5.8, 0.2, 0.28], [0, 4.45, -2.62], MATERIAL.brass);
   }
@@ -830,6 +961,122 @@ function addTableProps(group: THREE.Group, identity: SceneIdentity): void {
     const martini = createMartini();
     martini.position.set(1.28, TABLE_SURFACE + 0.0375, -0.62);
     group.add(martini);
+    return;
+  }
+
+  if (identity === "arena") {
+    // A mesa vira maquete da arena: uma bancada de briefing com o mapa e as
+    // três armas do loadout inicial do Zero Testemunhas.
+    const board = addBox(group, [1.5, 0.05, 1.0], [0, restingY(0.05), 0], MATERIAL.ink);
+    board.receiveShadow = true;
+    // Grade do mapa riscada em vermelho.
+    [-0.5, -0.17, 0.17, 0.5].forEach((x) => {
+      const line = mesh(
+        new THREE.BoxGeometry(0.012, 0.008, 0.86),
+        new THREE.MeshBasicMaterial({ color: 0xee4530, toneMapped: false }),
+        { cast: false },
+      );
+      line.position.set(x, restingY(0.05) + 0.03, 0);
+      group.add(line);
+    });
+    [-0.34, 0, 0.34].forEach((z) => {
+      const line = mesh(
+        new THREE.BoxGeometry(1.36, 0.008, 0.012),
+        new THREE.MeshBasicMaterial({ color: 0xee4530, toneMapped: false }),
+        { cast: false },
+      );
+      line.position.set(0, restingY(0.05) + 0.03, z);
+      group.add(line);
+    });
+    // Três "armas": blocos angulares de metal, o loadout 01·02·03.
+    [-0.55, 0, 0.55].forEach((x, index) => {
+      const gun = new THREE.Group();
+      const body = mesh(
+        new THREE.BoxGeometry(0.34, 0.06, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5, metalness: 0.6 }),
+      );
+      gun.add(body);
+      const barrel = mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 0.24, 8),
+        new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.4, metalness: 0.7 }),
+      );
+      barrel.rotation.z = Math.PI / 2;
+      barrel.position.set(0.24 + index * 0.02, 0, 0);
+      gun.add(barrel);
+      gun.position.set(x, restingY(0.06) + 0.05, 0.72);
+      gun.rotation.y = -0.2 + index * 0.2;
+      group.add(gun);
+    });
+    // Munição empilhada no canto.
+    for (let index = 0; index < 4; index += 1) {
+      const shell = mesh(
+        new THREE.CylinderGeometry(0.03, 0.03, 0.11, 8),
+        new THREE.MeshStandardMaterial({ color: 0xc0902f, roughness: 0.4, metalness: 0.5 }),
+      );
+      shell.position.set(1.0 + (index % 2) * 0.07, restingY(0.11), 0.5 - Math.floor(index / 2) * 0.08);
+      shell.rotation.z = Math.PI / 2;
+      group.add(shell);
+    }
+    return;
+  }
+
+  if (identity === "minhocas") {
+    // A mesa vira o terreno da partida: montinhos de grama, caixotes de item
+    // e as minhocas coloridas prontas pra guerra.
+    const dirt = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: 1 });
+    const grass = new THREE.MeshStandardMaterial({ color: 0x4a7a3a, roughness: 1 });
+    [[-0.7, 0.42, 0.34], [0.5, 0.36, -0.28], [0.05, 0.3, 0.5]].forEach(([x, r, z]) => {
+      const mound = mesh(new THREE.SphereGeometry(r as number, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), dirt);
+      mound.position.set(x as number, TABLE_SURFACE, z as number);
+      mound.scale.y = 0.55;
+      group.add(mound);
+      const cap = mesh(new THREE.SphereGeometry((r as number) * 1.01, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.28), grass);
+      cap.position.set(x as number, TABLE_SURFACE + (r as number) * 0.18, z as number);
+      cap.scale.y = 0.55;
+      group.add(cap);
+    });
+    // Caixote de item com faixa clara (a "caixa que devolve carga").
+    const crate = addBox(group, [0.28, 0.28, 0.28], [1.05, restingY(0.28), 0.1], MATERIAL.wood);
+    crate.rotation.y = 0.3;
+    const band = mesh(
+      new THREE.BoxGeometry(0.3, 0.06, 0.3),
+      new THREE.MeshStandardMaterial({ color: 0xe8c877, roughness: 0.7 }),
+      { cast: false },
+    );
+    band.position.set(1.05, restingY(0.28), 0.1);
+    band.rotation.y = 0.3;
+    group.add(band);
+    // As minhocas: cápsulas coloridas com olhinhos, espalhadas no terreno.
+    const worms: Array<[number, number, number]> = [
+      [0xd85a7a, -0.5, 0.2],
+      [0x5aa36a, 0.3, 0.42],
+      [0xe08a3a, -0.15, -0.35],
+    ];
+    worms.forEach(([color, x, z]) => {
+      const worm = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.7 });
+      const body = mesh(new THREE.CapsuleGeometry(0.11, 0.12, 4, 10), bodyMat);
+      body.rotation.z = Math.PI / 2;
+      worm.add(body);
+      [-1, 1].forEach((side) => {
+        const eye = mesh(
+          new THREE.SphereGeometry(0.032, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+          { cast: false },
+        );
+        eye.position.set(0.1, 0.06, side * 0.05);
+        worm.add(eye);
+        const pupil = mesh(
+          new THREE.SphereGeometry(0.014, 6, 5),
+          new THREE.MeshBasicMaterial({ color: 0x101010, toneMapped: false }),
+          { cast: false },
+        );
+        pupil.position.set(0.128, 0.06, side * 0.05);
+        worm.add(pupil);
+      });
+      worm.position.set(x, restingY(0.14), z);
+      group.add(worm);
+    });
     return;
   }
 }

@@ -474,4 +474,6 @@ export const GUEST_PHRASES: Record<string, readonly string[]> = {
   corte: ["duvido…", "é blefe", "contesto!", "sua vez", "guarda as moedas"],
   misterio: ["é sim ou não?", "pergunta melhor", "quase lá", "tem pista nova"],
   cassino: ["mais uma carta", "aposto tudo", "a casa paga", "boa mão", "passo"],
+  arena: ["recarrega!", "vi ele", "cobre a porta", "20 kills", "corre!"],
+  minhocas: ["mira no vento", "segura o tiro", "que caos", "boa, minhoca", "erra não"],
 };

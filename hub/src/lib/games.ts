@@ -2,13 +2,21 @@ import type {
   MesaGameDefinition,
   EngineStage,
   GameStatus,
+  GameHosting,
 } from "@/lib/mesa/game-contract";
 
-export type { MesaGameDefinition, EngineStage, GameStatus };
+export { sharesMesaRoom } from "@/lib/mesa/game-contract";
+export type { MesaGameDefinition, EngineStage, GameStatus, GameHosting };
 export type Game = MesaGameDefinition;
 
 // Catálogo único d'A Mesa. Novo jogo = definição + cena visual; as regras
-// continuam isoladas no próprio jogo e futuramente entram por adaptador.
+// continuam isoladas no próprio jogo.
+//
+// Hospedagem (ver game-contract):
+// - `zone`     → FDP e Cassino: mesmo monorepo, servidos como zona interna,
+//   compartilham a sala do salão.
+// - `external` → repo e banco próprios; A Mesa só conhece o link e abre o jogo
+//   direto (ele tem o próprio lobby).
 export const GAMES: MesaGameDefinition[] = [
   {
     id: "sem-perdao",
@@ -25,10 +33,11 @@ export const GAMES: MesaGameDefinition[] = [
     adulto: true,
     status: "no-ar",
     engine: "base",
+    hosting: "external",
     repo: "https://github.com/JablesPoles/SEM-PERDAO",
     playUrl:
       process.env.NEXT_PUBLIC_URL_SEM_PERDAO ??
-      "/sem-perdao",
+      "https://sem-perdao.vercel.app/",
     presentation: {
       scene: "tribunal",
       fundo: "#f2efe9",
@@ -52,6 +61,7 @@ export const GAMES: MesaGameDefinition[] = [
     playersNote: "solo contra bots",
     status: "no-ar",
     engine: "familia",
+    hosting: "zone",
     repo: "https://github.com/gabrielbueno99/FDP",
     playUrl:
       process.env.NEXT_PUBLIC_URL_FDP ??
@@ -79,10 +89,11 @@ export const GAMES: MesaGameDefinition[] = [
     playersNote: "bots na partida solo",
     status: "no-ar",
     engine: "migracao",
+    hosting: "external",
     repo: "https://github.com/ppvaz/coup-game",
     playUrl:
       process.env.NEXT_PUBLIC_URL_LA_CORTE ??
-      "/la-corte",
+      "https://coup-game-swart.vercel.app/",
     presentation: {
       scene: "corte",
       fundo: "#221833",
@@ -106,6 +117,7 @@ export const GAMES: MesaGameDefinition[] = [
     playersNote: "um jogador é o mestre",
     status: "no-ar",
     engine: "migracao",
+    hosting: "external",
     repo: "https://github.com/GabrielVanzo/MiStory",
     playUrl:
       process.env.NEXT_PUBLIC_URL_MISTORY ??
@@ -133,6 +145,7 @@ export const GAMES: MesaGameDefinition[] = [
     playersNote: "dois modos dentro do jogo",
     status: "beta",
     engine: "planejado",
+    hosting: "zone",
     playUrl:
       process.env.NEXT_PUBLIC_URL_CASSINO ??
       // A URL pública é sempre da zona d'A Mesa. Em desenvolvimento o rewrite
@@ -145,6 +158,62 @@ export const GAMES: MesaGameDefinition[] = [
       acento: "#e0b85f",
       feltro: "#0b5a3d",
       luz: "#f2c46b",
+    },
+  },
+  {
+    id: "zero-testemunhas",
+    nome: "Zero Testemunhas",
+    marca: "ZERO TESTEMUNHAS",
+    codigoMesa: "ZT-30",
+    tagline: "arena FPS · deathmatch",
+    descricao:
+      "Dez entram, um sai com vinte. Arena 3D brutal, partidas rápidas por código e nenhuma desculpa.",
+    minPlayers: 2,
+    maxPlayers: 10,
+    estimatedMinutes: [5, 15],
+    playersNote: "salas por código · bots",
+    status: "no-ar",
+    engine: "familia",
+    hosting: "external",
+    repo: "https://github.com/",
+    playUrl:
+      process.env.NEXT_PUBLIC_URL_ZERO_TESTEMUNHAS ??
+      "https://zero-testemunhas.vercel.app/",
+    presentation: {
+      scene: "arena",
+      fundo: "#141414",
+      texto: "#f2efe9",
+      acento: "#ee4530",
+      feltro: "#1c1c1c",
+      luz: "#ff5a3c",
+    },
+  },
+  {
+    id: "minhocas",
+    nome: "Minhocas",
+    marca: "MINHOCAS",
+    codigoMesa: "MH-42",
+    tagline: "artilharia 2D",
+    descricao:
+      "Caos tático de orçamento duvidoso. Mire, calibre a força e mande a minhoca voar — no mesmo PC ou online.",
+    minPlayers: 2,
+    maxPlayers: 9,
+    estimatedMinutes: [10, 25],
+    playersNote: "local ou sala online",
+    status: "no-ar",
+    engine: "familia",
+    hosting: "external",
+    repo: "https://github.com/",
+    playUrl:
+      process.env.NEXT_PUBLIC_URL_MINHOCAS ??
+      "https://minhocas-2d.vercel.app/",
+    presentation: {
+      scene: "minhocas",
+      fundo: "#1e3226",
+      texto: "#eef3e4",
+      acento: "#e8c877",
+      feltro: "#274733",
+      luz: "#f2d98a",
     },
   },
 ];

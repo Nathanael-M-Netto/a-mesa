@@ -21,10 +21,27 @@ encaminha a chamada para a configuração única da raiz.
 
 ## Estado do schema
 
-O multiplayer atual usa Supabase Realtime Broadcast + Presence. Não lê nem
-escreve tabelas, portanto o projeto remoto vazio não precisa de SQL para abrir
-salas, enviar chat ou sincronizar Poker e Blackjack.
+O multiplayer atual usa Supabase Realtime Broadcast + Presence e funciona sem
+SQL. A migration `migrations/20260731000000_mesa_core.sql` adiciona
+persistência OPCIONAL — salas que sobrevivem à queda do host, retomada por
+código e histórico de partidas (base do ranking da firma). O app só passa a
+ler/gravar quando essas features forem ligadas; criar as tabelas antes deixa o
+banco pronto para isso.
 
-Uma migration só deve ser adicionada quando houver uma funcionalidade que
-realmente persista dados, como histórico de partidas ou perfis. Até lá,
-executar SQL criaria superfície de manutenção e políticas RLS sem consumidor.
+Tabelas: `mesa_rooms`, `mesa_room_players`, `mesa_matches`. RLS liberada para
+`anon` (os jogos não têm login — o navegador usa a chave publicável), exclusão
+só pelo `service_role`. Este banco é das ZONAS conectadas (A Mesa, FDP,
+Cassino); jogos externos têm banco próprio.
+
+## Aplicar o schema
+
+Com o CLI vinculado (`npm run supabase:link`):
+
+```bash
+supabase db push          # aplica as migrations no projeto remoto
+```
+
+Ou cole o conteúdo de `migrations/20260731000000_mesa_core.sql` no **SQL
+Editor** do painel Supabase e rode. A limpeza de salas ociosas é a função
+`mesa_prune_stale_rooms(12)` — agende via cron (`pg_cron` ou Scheduled
+Functions) se quiser varrer salas mortas automaticamente.

@@ -4,6 +4,7 @@ import {
   ENGINE_LABEL,
   GAMES,
   playerRange,
+  sharesMesaRoom,
   STATUS_LABEL,
   type Game,
 } from "@/lib/games";
@@ -58,10 +59,12 @@ function GameCard({ game, index }: { game: Game; index: number }) {
         {game.playUrl ? (
           <a
             href={`/jogos/${game.id}`}
+            // Jogo externo (repo próprio) abre em nova aba e mantém A Mesa viva.
+            {...(sharesMesaRoom(game) ? {} : { target: "_blank", rel: "noreferrer" })}
             className="flex-1 h-11 rounded-xl font-display text-sm tracking-wide flex items-center justify-center transition-all hover:brightness-110 active:scale-95"
             style={{ background: palette.acento, color: palette.fundo }}
           >
-            JOGAR
+            {sharesMesaRoom(game) ? "JOGAR" : "JOGAR ↗"}
           </a>
         ) : (
           <span

@@ -15,6 +15,7 @@ import {
   GAMES,
   GAMES_BY_ID,
   playerRange,
+  sharesMesaRoom,
   STATUS_LABEL,
   type Game,
 } from "@/lib/games";
@@ -118,7 +119,11 @@ function TableDetails({
       <div className="details-actions">
         {game.playUrl ? (
           <button type="button" className="open-table" onClick={onEnter}>
-            ENTRAR NO LOBBY <span>→</span>
+            {sharesMesaRoom(game) ? (
+              <>ENTRAR NO LOBBY <span>→</span></>
+            ) : (
+              <>ABRIR O JOGO <span>↗</span></>
+            )}
           </button>
         ) : (
           <button type="button" className="open-table" disabled>
@@ -423,6 +428,17 @@ export function MesaLobby3D() {
     setRoomSetup(null);
   }, [mesaRoom]);
 
+  // Zone (FDP/Cassino): abre o fluxo de identidade + sala do salão.
+  // External (resto): abre o jogo direto em nova aba — ele tem o próprio lobby.
+  const openTable = useCallback((game: Game) => {
+    if (!game.playUrl) return;
+    if (sharesMesaRoom(game)) {
+      setEntryGame(game);
+      return;
+    }
+    window.open(`/jogos/${game.id}`, "_blank", "noopener");
+  }, []);
+
   const showOverview = useCallback(() => {
     if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
     setDetailsVisibleId(null);
@@ -586,7 +602,7 @@ export function MesaLobby3D() {
         <TableDetails
           game={selectedGame}
           onCollapse={() => setDetailsCollapsed(true)}
-          onEnter={() => setEntryGame(selectedGame)}
+          onEnter={() => openTable(selectedGame)}
         />
       )}
 
