@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { GameState } from '../lib/types';
+import { GameState, Reaction } from '../lib/types';
 import { GameScene3D } from '../lib/three/GameScene3D.js';
 import { BidPanel } from './BidPanel';
 import { RoundSummary } from './RoundSummary';
@@ -15,17 +15,43 @@ export interface GameBoard3DProps {
   onNextRound: () => void;
   onRestart: () => void;
   isMultiplayer?: boolean;
+  /** Reações-relâmpago (online) — flutuam sobre o assento de quem mandou. */
+  reactions?: Reaction[];
 }
 
 interface SeatPos { x: number; y: number; relIdx: number }
 
+// A reação vive o mesmo tempo do 2D, pra os dois palcos baterem.
+const REACTION_LIFETIME_MS = 2800;
+
 export function GameBoard3D({
   state, humanId, forbiddenBid, isMyTurn,
-  onBid, onCardPlay, onNextRound, onRestart, isMultiplayer,
+  onBid, onCardPlay, onNextRound, onRestart, isMultiplayer, reactions,
 }: GameBoard3DProps) {
   const canvasRef  = useRef<HTMLCanvasElement>(null);
   const sceneRef   = useRef<GameScene3D | null>(null);
   const [seatPositions, setSeatPositions] = useState<Map<number, SeatPos>>(new Map());
+
+  // Relógio das bolhas de reação — só corre quando o modo online passa a lista.
+  const hasReactions = !!reactions;
+  const [reactionNow, setReactionNow] = useState(0);
+  useEffect(() => {
+    if (!hasReactions) return;
+    const id = setInterval(() => setReactionNow(Date.now()), 250);
+    return () => clearInterval(id);
+  }, [hasReactions]);
+
+  // Última reação viva de cada jogador (mesmo critério do GameBoard 2D).
+  const reactionsByPlayer = new Map<number, Reaction>();
+  if (reactions && reactionNow > 0) {
+    for (let i = reactions.length - 1; i >= 0; i--) {
+      const r = reactions[i];
+      if (reactionNow - r.ts >= REACTION_LIFETIME_MS) continue;
+      if (r.playerId !== undefined && !reactionsByPlayer.has(r.playerId)) {
+        reactionsByPlayer.set(r.playerId, r);
+      }
+    }
+  }
 
   const { phase, players, round, maxRounds, winner, dealerPlayerId,
           currentBidderId, currentPlayerId, trickWinnerId, manilhaValue } = state;
@@ -184,6 +210,26 @@ export function GameBoard3D({
                 <span className="text-cream/55 text-[9px] animate-pulse">Aguardando...</span>
               )}
             </div>
+          </div>
+        );
+      })}
+
+      {/* ── Reações-relâmpago sobre cada assento (online) ───────────────────── */}
+      {activePlayers.map(player => {
+        const reaction = reactionsByPlayer.get(player.id);
+        const pos = seatPositions.get(player.id);
+        if (!reaction || !pos) return null;
+        const rx = Math.max(60, Math.min((typeof window !== 'undefined' ? window.innerWidth : 400) - 60, pos.x));
+        const ry = Math.max(50, Math.min((typeof window !== 'undefined' ? window.innerHeight : 800) - 20, pos.y - 8));
+        return (
+          <div
+            key={`${player.id}-react`}
+            className="absolute z-30 -translate-x-1/2 -translate-y-full pointer-events-none"
+            style={{ left: rx, top: ry - 44 }}
+          >
+            <span key={reaction.id} className="player-reaction-shot block text-4xl drop-shadow-lg" aria-hidden="true">
+              {reaction.emoji}
+            </span>
           </div>
         );
       })}
