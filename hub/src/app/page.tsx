@@ -1,4 +1,3 @@
-import Link from "next/link";
 import {
   durationRange,
   ENGINE_LABEL,
@@ -8,6 +7,7 @@ import {
   STATUS_LABEL,
   type Game,
 } from "@/lib/games";
+import { SalonLastViewRedirect, SalonViewToggle } from "@/components/SalonViewToggle";
 
 function GameCard({ game, index }: { game: Game; index: number }) {
   const palette = game.presentation;
@@ -100,6 +100,7 @@ function GameCard({ game, index }: { game: Game; index: number }) {
 export default function Home() {
   return (
     <div className="min-h-screen hub-bg flex flex-col items-center px-6 py-14">
+      <SalonLastViewRedirect />
       <header className="text-center max-w-2xl">
         <p className="text-gray text-[11px] font-bold tracking-[0.3em] uppercase mb-4">
           os jogos da firma
@@ -112,10 +113,9 @@ export default function Home() {
           manda o link no grupo e pronto.
         </p>
 
-        <Link href="/3d" className="hub-lab-link">
-          <span>LABORATÓRIO 3D</span>
-          <strong>ENTRAR NO NOVO SALÃO →</strong>
-        </Link>
+        <div className="mt-7 flex justify-center">
+          <SalonViewToggle current="2d" />
+        </div>
       </header>
 
       <div className="h-0.5 w-16 my-10 bg-paper/20" />

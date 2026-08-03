@@ -8,7 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import Link from "next/link";
+import { SalonViewToggle } from "./SalonViewToggle";
 import {
   durationRange,
   ENGINE_LABEL,
@@ -533,7 +533,7 @@ export function MesaLobby3D() {
 
       <header className="mesa-header">
         <div className="mesa-brand">
-          <Link href="/" className="brand-kicker">← versão clássica · laboratório 3D</Link>
+          <SalonViewToggle current="3d" />
           <h1>
             A MESA<span>.</span>
           </h1>

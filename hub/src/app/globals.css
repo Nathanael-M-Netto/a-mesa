@@ -111,6 +111,57 @@ a:focus-visible {
   letter-spacing: 0.03em;
 }
 
+/* Toggle 2D/3D d'A Mesa — segmentado, presente nos dois salões. */
+.salon-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.salon-view-toggle > span {
+  color: rgb(242 239 233 / 42%);
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.salon-view-switch {
+  display: inline-flex;
+  border: 1px solid rgb(242 239 233 / 20%);
+  border-radius: 999px;
+  padding: 2px;
+  background: rgb(11 9 9 / 60%);
+  backdrop-filter: blur(8px);
+}
+
+.salon-view-switch button {
+  min-width: 40px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  color: rgb(242 239 233 / 55%);
+  background: none;
+  font-family: var(--font-archivo-black), sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: color 140ms ease, background 140ms ease;
+}
+
+.salon-view-switch button:hover {
+  color: var(--paper);
+}
+
+.salon-view-switch button[data-active] {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+/* No salão 3D o toggle fica sobre o brand, com respiro do título. */
+.mesa-brand .salon-view-toggle {
+  margin-bottom: 8px;
+}
+
 @keyframes classic-card-in {
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
