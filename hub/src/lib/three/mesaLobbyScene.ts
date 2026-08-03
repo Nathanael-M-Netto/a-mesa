@@ -16,9 +16,9 @@ const GUEST_FAMILY: Record<SceneIdentity, GuestFamily> = {
   // O FDP ainda não tem elenco próprio: usa a base do Cassino com paleta de bar.
   fodinha: "salao",
   misterio: "salao",
-  // Jogos parceiros (externos): reusam a base neutra por enquanto.
-  arena: "salao",
-  minhocas: "salao",
+  // Jogos parceiros (externos): elenco próprio de cada um.
+  arena: "operador",
+  minhocas: "jogador",
 };
 
 type TableLayout = {

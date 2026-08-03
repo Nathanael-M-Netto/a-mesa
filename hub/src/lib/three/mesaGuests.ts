@@ -16,7 +16,7 @@ import * as THREE from "three";
  * fala ocasional em balão pixelado.
  */
 
-export type GuestFamily = "cultista" | "cortesao" | "salao";
+export type GuestFamily = "cultista" | "cortesao" | "salao" | "operador" | "jogador";
 
 export interface LobbyGuest {
   group: THREE.Group;
@@ -507,6 +507,107 @@ function buildSalao(random: () => number, accent: number, bar: boolean): Body {
   return { group, head, arms };
 }
 
+const OPERATOR_VESTS = [0x1c1c1c, 0x24261f, 0x2a2320, 0x1e2a24];
+
+/** Operador de arena (Zero Testemunhas): colete tático, capacete, viseira. */
+function buildOperador(random: () => number): Body {
+  const group = new THREE.Group();
+  const vest = standard(pick(OPERATOR_VESTS, random), 0.8);
+  const skin = standard(pick(SKIN_COLORS, random), 0.92);
+  const strap = standard(0x0e0e0e, 0.7);
+  const red = new THREE.MeshBasicMaterial({ color: 0xee4530, toneMapped: false });
+
+  // Torso: colete de placas, ombros marcados.
+  group.add(part(new THREE.CylinderGeometry(0.42, 0.56, 0.98, 8), vest, [0, 0.5, 0]));
+  group.add(part(new THREE.BoxGeometry(0.72, 0.34, 0.5), vest, [0, 0.78, 0]));
+  // Alças em X no peito + fivela.
+  [-1, 1].forEach((side) => {
+    const s = part(new THREE.BoxGeometry(0.07, 0.7, 0.04), strap, [side * 0.14, 0.72, 0.28]);
+    s.rotation.z = side * 0.28;
+    group.add(s);
+  });
+  group.add(part(new THREE.BoxGeometry(0.14, 0.1, 0.05), red, [0, 0.66, 0.3]));
+
+  const head = new THREE.Group();
+  head.add(part(new THREE.SphereGeometry(0.22, 12, 10), skin));
+  // Capacete: calota + aba curta.
+  const helmet = part(new THREE.SphereGeometry(0.25, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.58), strap);
+  helmet.position.y = 0.04;
+  head.add(helmet);
+  head.add(part(new THREE.BoxGeometry(0.5, 0.03, 0.18), strap, [0, 0.06, 0.18]));
+  // Viseira acesa em vermelho — a assinatura da arena.
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.04), red);
+  visor.position.set(0, 0.0, 0.21);
+  head.add(visor);
+  head.position.set(0, 1.12, 0);
+  group.add(head);
+
+  const arms = [-1, 1].map((side) => {
+    const arm = new THREE.Group();
+    arm.add(part(new THREE.CapsuleGeometry(0.1, 0.36, 4, 8), vest, [0, -0.18, 0]));
+    arm.add(part(new THREE.SphereGeometry(0.1, 9, 7), strap, [0, -0.42, 0.05]));
+    arm.position.set(side * 0.5, 0.72, 0.28);
+    arm.rotation.x = -0.6;
+    arm.rotation.z = side * 0.16;
+    group.add(arm);
+    return arm;
+  });
+
+  return { group, head, arms };
+}
+
+const CASUAL_HOODIES = [0x2f6b3a, 0xb4472f, 0x276069, 0xc79a1f, 0x3a4a7a];
+
+/** Jogador casual (Minhocas): moletom colorido, gorro, cara de resenha. */
+function buildJogador(random: () => number): Body {
+  const group = new THREE.Group();
+  const hoodie = standard(pick(CASUAL_HOODIES, random), 0.9);
+  const skin = standard(pick(SKIN_COLORS, random), 0.92);
+
+  group.add(part(new THREE.CylinderGeometry(0.44, 0.56, 0.96, 10), hoodie, [0, 0.5, 0]));
+  // Bolso canguru + cordão do capuz.
+  const pocket = part(new THREE.BoxGeometry(0.4, 0.2, 0.05), standard(0x000000, 1), [0, 0.38, 0.47]);
+  pocket.castShadow = false;
+  group.add(pocket);
+  group.add(part(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6), standard(0xeeeee0, 0.8), [0.08, 0.78, 0.42]));
+
+  const head = new THREE.Group();
+  head.add(part(new THREE.SphereGeometry(0.23, 14, 11), skin));
+  // Capuz caído nos ombros atrás.
+  const hood = part(new THREE.SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.4), hoodie);
+  hood.position.set(0, 0.06, -0.14);
+  head.add(hood);
+  // Gorro de lã na metade deles, senão cabelo.
+  if (random() > 0.5) {
+    const beanie = part(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), standard(pick(CASUAL_HOODIES, random), 0.95), [0, 0.06, 0]);
+    head.add(beanie);
+    head.add(part(new THREE.SphereGeometry(0.05, 8, 6), standard(0xeeeee0, 0.9), [0, 0.28, 0]));
+  } else {
+    head.add(part(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), standard(pick(HAIR_COLORS, random), 0.96), [0, 0.05, 0]));
+  }
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.28, 0.2),
+    new THREE.MeshBasicMaterial({ map: faceTexture(random() > 0.4 ? "grin" : "calm", "#141008"), transparent: true, depthWrite: false }),
+  );
+  face.position.set(0, 0.0, 0.205);
+  head.add(face);
+  head.position.set(0, 1.1, 0);
+  group.add(head);
+
+  const arms = [-1, 1].map((side) => {
+    const arm = new THREE.Group();
+    arm.add(part(new THREE.CapsuleGeometry(0.1, 0.36, 4, 8), hoodie, [0, -0.18, 0]));
+    arm.add(part(new THREE.SphereGeometry(0.1, 9, 7), skin, [0, -0.42, 0.05]));
+    arm.position.set(side * 0.5, 0.72, 0.3);
+    arm.rotation.x = -0.62;
+    arm.rotation.z = side * 0.16;
+    group.add(arm);
+    return arm;
+  });
+
+  return { group, head, arms };
+}
+
 // ── Boneco completo, com vida ───────────────────────────────────────────────
 
 export function createLobbyGuest(options: {
@@ -523,7 +624,11 @@ export function createLobbyGuest(options: {
       ? buildCultista(random, options.accent)
       : options.family === "cortesao"
         ? buildCortesao(random)
-        : buildSalao(random, options.accent, !!options.bar);
+        : options.family === "operador"
+          ? buildOperador(random)
+          : options.family === "jogador"
+            ? buildJogador(random)
+            : buildSalao(random, options.accent, !!options.bar);
 
   const group = new THREE.Group();
   group.add(body.group);
