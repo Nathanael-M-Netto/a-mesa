@@ -95,6 +95,17 @@ export function useMesaRoom(
   const [reactions, setReactions] = useState<MesaReaction[]>([]);
   const [chatMutedFor, setChatMutedFor] = useState(0);
 
+  // O hook é montado com `code = null` (antes de o jogador abrir a sala), então
+  // `useState(initialIsHost)` congelava `false` e quem criava a sala seguia
+  // marcado como convidado, esperando um anfitrião inexistente. A cada sala
+  // nova o papel volta a valer o que a entrada pediu; a sucessão de host
+  // durante a sessão continua livre para mudar isso depois.
+  const [hostSessionCode, setHostSessionCode] = useState(code);
+  if (hostSessionCode !== code) {
+    setHostSessionCode(code);
+    setIsHost(initialIsHost);
+  }
+
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const roomRef = useRef<MesaRoomSnapshot | null>(null);
   const isHostRef = useRef(initialIsHost);

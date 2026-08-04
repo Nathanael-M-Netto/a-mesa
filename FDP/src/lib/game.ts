@@ -245,7 +245,14 @@ export function applyCardPlay(
 }
 
 export function startNextTrick(state: GameState): GameState {
-  const leadId = nextActiveWithCards(state.players, state.trickLeaderId) ?? state.trickLeaderId;
+  // Quem levou a vaza sai na próxima — `trickLeaderId` já é ele. Mandar direto
+  // pro `nextActiveWithCards` passava a saída pro seguinte, porque essa função
+  // anda a partir do próximo assento de propósito. Ela só entra aqui como
+  // saída de emergência, quando o vencedor ficou sem carta na mão.
+  const leader = state.players.find((p) => p.id === state.trickLeaderId);
+  const leadId = leader && !leader.eliminated && leader.hand.length > 0
+    ? leader.id
+    : nextActiveWithCards(state.players, state.trickLeaderId) ?? state.trickLeaderId;
   return {
     ...state,
     phase: 'playing',

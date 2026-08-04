@@ -8,6 +8,7 @@ import {
   applyCardPlay,
   dealRound,
   getActivePlayers,
+  getForbiddenBid,
   initGame,
   isLastBidder,
   lowestAllowedBid,
@@ -18,12 +19,28 @@ import {
   weakestCardId,
 } from '../lib/game';
 import { getAIBid, getAIPlay } from '../lib/ai';
+import {
+  createEncryptionIdentity,
+  decryptFrom,
+  encryptFor,
+  isEncryptedMessage,
+  isPublicKey,
+  samePublicKey,
+  type EncryptedMessage,
+  type EncryptionIdentity,
+} from '@a-mesa/tabletop-core/secure-channel';
 
 export type MultiplayerRole = 'host' | 'guest' | 'connecting';
 
 export interface LobbyPlayer {
   id: number;
   name: string;
+  /**
+   * Chave pública ECDH da pessoa. Viaja no lobby de propósito: quando o host
+   * cai, quem assume precisa conseguir cifrar pra mesa inteira na hora, sem
+   * uma nova rodada de apresentação.
+   */
+  publicKey?: JsonWebKey;
 }
 
 export interface DisconnectedPlayer {
@@ -183,6 +200,13 @@ export function useMultiplayer(
   const disconnectedPlayerRef = useRef<DisconnectedPlayer | null>(null);
   const isConnectedRef = useRef(false);
 
+  // Identidade ECDH desta aba. O broadcast do Supabase entrega tudo pra todo
+  // mundo no canal, então "mandar só pro alvo" nunca foi segredo nenhum: quem
+  // abrisse o devtools lia a mão dos outros. Agora cada cópia sai cifrada pra
+  // chave do destinatário — o canal carrega bytes opacos.
+  const identityRef = useRef<EncryptionIdentity | null>(null);
+  const identityReadyRef = useRef<Promise<EncryptionIdentity> | null>(null);
+
   // Track clientId → playerId so duplicate `join` retries don't create new players
   const clientPlayerMapRef = useRef<Map<string, number>>(new Map());
   // Sequence counter so out-of-order lobby broadcasts don't overwrite newer state
@@ -220,11 +244,32 @@ export function useMultiplayer(
     channelRef.current?.send({ type: 'broadcast', event, payload });
   }, []);
 
-  // Host → guests: one redacted copy of the state per guest, never the full state.
+  // O par de chaves nasce uma vez por aba e nunca sai daqui — só a parte
+  // pública circula. `identityReadyRef` deixa o resto do hook esperar por ela
+  // sem correr o risco de gerar duas identidades.
+  const ensureIdentity = useCallback(() => {
+    if (!identityReadyRef.current) {
+      identityReadyRef.current = createEncryptionIdentity().then((identity) => {
+        identityRef.current = identity;
+        return identity;
+      });
+    }
+    return identityReadyRef.current;
+  }, []);
+
+  // Host → guests: uma cópia redigida por pessoa, cifrada pra chave dela.
+  // Falha fechada de propósito — sem a chave do destinatário o estado não sai.
+  // Mandar em claro "só pra ele" seria entregar a mão pra mesa toda.
   const broadcastState = useCallback((gs: GameState) => {
+    const identity = identityRef.current;
+    if (!identity) return;
     for (const lp of lobbyPlayersRef.current) {
       if (lp.id === hostIdRef.current) continue;
-      send('game_state', { state: redactStateFor(gs, lp.id), target: lp.id });
+      if (!lp.publicKey) continue;
+      const target = lp.id;
+      void encryptFor(identity, lp.publicKey, redactStateFor(gs, target))
+        .then((encrypted) => send('game_state', { target, encrypted }))
+        .catch(() => { /* chave inválida — o convidado repete o join e recebe de novo */ });
     }
   }, [send]);
 
@@ -232,6 +277,23 @@ export function useMultiplayer(
   const broadcastLobby = useCallback((players: LobbyPlayer[]) => {
     send('lobby', { players, seq: lobbySeqRef.current });
   }, [send]);
+
+  /**
+   * Host: anota (ou renova) a chave pública de uma cadeira e conta pra mesa.
+   * Só mexe no lobby quando a chave mudou de verdade, senão um `join` repetido
+   * viraria uma enxurrada de broadcasts.
+   */
+  const rememberKey = useCallback((playerId: number, publicKey?: JsonWebKey) => {
+    if (!publicKey) return;
+    const current = lobbyPlayersRef.current;
+    const seat = current.find((lp) => lp.id === playerId);
+    if (!seat || samePublicKey(seat.publicKey, publicKey)) return;
+    const updated = current.map((lp) => lp.id === playerId ? { ...lp, publicKey } : lp);
+    lobbyPlayersRef.current = updated;
+    setLobbyPlayers(updated);
+    lobbySeqRef.current++;
+    broadcastLobby(updated);
+  }, [broadcastLobby]);
 
   const persistHostLobby = useCallback(() => {
     try {
@@ -283,6 +345,10 @@ export function useMultiplayer(
     if (action.type === 'bid') {
       if (gs.phase !== 'bidding' || gs.currentBidderId !== fromPlayerId) return;
       if (!Number.isInteger(action.value) || action.value < 0 || action.value > gs.round) return;
+      // O carteador não pode fechar a conta — se a soma bater o número de
+      // vazas, a rodada acaba sem ninguém perder ponto. A UI já esconde esse
+      // palpite, mas quem manda na regra é o host: a checagem mora aqui.
+      if (fromPlayerId === gs.dealerPlayerId && action.value === getForbiddenBid(gs)) return;
       gs = applyBid(gs, fromPlayerId, action.value);
     } else if (action.type === 'play') {
       if (gs.phase !== 'playing' || gs.currentPlayerId !== fromPlayerId) return;
@@ -458,6 +524,18 @@ export function useMultiplayer(
     const connect = () => {
       if (disposed) return;
 
+      // `supabase.channel(topic)` devolve o canal que já existe com esse nome,
+      // não um novo. Se o anterior ainda não terminou de sair (remontagem em
+      // dev, ou reconexão logo depois de um erro), o `.on('presence')` abaixo
+      // estoura — "cannot add presence callbacks after subscribe()" — e a
+      // reconexão morre ali. Então o velho sai de cena antes.
+      const topic = `realtime:fdp-${roomCode}`;
+      const leftover = supabase.getChannels().find((c) => c.topic === topic);
+      if (leftover) {
+        void supabase.removeChannel(leftover).then(() => { if (!disposed) connect(); });
+        return;
+      }
+
       const channel = supabase.channel(`fdp-${roomCode}`);
       channelRef.current = channel;
 
@@ -465,11 +543,17 @@ export function useMultiplayer(
         // ── Game messages ──────────────────────────────────────────────
         .on('broadcast', { event: 'join' }, ({ payload }) => {
           if (!isHostRef.current) return;
-          const { clientId: joinerId, name } = payload as { clientId: string; name: string };
+          const { clientId: joinerId, name, publicKey } = payload as {
+            clientId: string; name: string; publicKey?: unknown;
+          };
+          const joinerKey = isPublicKey(publicKey) ? publicKey : undefined;
 
           // If this clientId already has a player, just resend welcome + state
           if (clientPlayerMapRef.current.has(joinerId)) {
             const existingId = clientPlayerMapRef.current.get(joinerId)!;
+            // Quem recarregou a página volta com par de chaves novo — sem
+            // atualizar aqui, o estado sairia cifrado pra uma chave morta.
+            rememberKey(existingId, joinerKey);
             send('welcome', { clientId: joinerId, playerId: existingId });
             broadcastLobby(lobbyPlayersRef.current);
             if (hostGameRef.current) broadcastState(hostGameRef.current);
@@ -488,12 +572,15 @@ export function useMultiplayer(
             cancelDisconnectTimer(seat.id);
             clearDisconnected(seat.id);
             if (!lobbyPlayersRef.current.some((lp) => lp.id === seat.id)) {
-              const back = [...lobbyPlayersRef.current, { id: seat.id, name }].sort((a, b) => a.id - b.id);
+              const back = [...lobbyPlayersRef.current, { id: seat.id, name, publicKey: joinerKey }]
+                .sort((a, b) => a.id - b.id);
               lobbyPlayersRef.current = back;
               setLobbyPlayers(back);
               lobbySeqRef.current++;
               broadcastLobby(back);
               persistHostLobby();
+            } else {
+              rememberKey(seat.id, joinerKey);
             }
             send('welcome', { clientId: joinerId, playerId: seat.id });
             broadcastState(gs!);
@@ -506,6 +593,7 @@ export function useMultiplayer(
             cancelDisconnectTimer(dp.id);
             clearDisconnected(dp.id);
             clientPlayerMapRef.current.set(joinerId, dp.id);
+            rememberKey(dp.id, joinerKey);
             send('welcome', { clientId: joinerId, playerId: dp.id });
             if (hostGameRef.current) broadcastState(hostGameRef.current);
             return;
@@ -523,7 +611,7 @@ export function useMultiplayer(
 
           // Lobby phase — anyone can take a seat.
           const playerId = nextPlayerIdRef.current++;
-          const updated = [...lobbyPlayersRef.current, { id: playerId, name }];
+          const updated = [...lobbyPlayersRef.current, { id: playerId, name, publicKey: joinerKey }];
           lobbyPlayersRef.current = updated;
           setLobbyPlayers(updated);
           lobbySeqRef.current++;
@@ -566,14 +654,27 @@ export function useMultiplayer(
           // Ignore stale out-of-order lobby broadcasts
           if (seq !== undefined && seq <= lastLobbySeqRef.current) return;
           if (seq !== undefined) lastLobbySeqRef.current = seq;
+          // O ref entra em dia agora, não no próximo render: o estado cifrado
+          // costuma vir logo atrás do lobby, e sem a chave do host ele seria
+          // descartado — a mesa ficaria vazia até o próximo heartbeat.
+          lobbyPlayersRef.current = players;
           setLobbyPlayers(players);
+          if (myPlayerIdRef.current !== null && !gameStateRef.current) {
+            send('request_state', { playerId: myPlayerIdRef.current });
+          }
         })
         .on('broadcast', { event: 'game_state' }, ({ payload }) => {
           if (isHostRef.current) return;
-          const { state, target } = payload as { state: GameState; target?: number };
-          // States are per-player; only apply the copy addressed to us
+          const { encrypted, target } = payload as { encrypted?: unknown; target?: number };
+          // A cópia é por pessoa; a que não é minha nem tenta abrir — e mesmo
+          // que tentasse, foi cifrada pra outra chave.
           if (target !== undefined && target !== myPlayerIdRef.current) return;
-          setGameState(state);
+          const identity = identityRef.current;
+          const hostKey = lobbyPlayersRef.current.find((lp) => lp.id === hostIdRef.current)?.publicKey;
+          if (!identity || !hostKey || !isEncryptedMessage(encrypted)) return;
+          void decryptFrom<GameState>(identity, hostKey, encrypted as EncryptedMessage)
+            .then(setGameState)
+            .catch(() => { /* não é pra mim, ou o host trocou de chave */ });
         })
         .on('broadcast', { event: 'action' }, ({ payload }) => {
           if (!isHostRef.current) return;
@@ -719,7 +820,18 @@ export function useMultiplayer(
             setIsConnected(true);
             setError(null);
 
+            // Nada entra no canal antes do par de chaves existir: o host
+            // precisa dele pra cifrar e o convidado pra se apresentar.
+            void ensureIdentity().then((identity) => {
+            if (disposed) return;
             if (isHost) {
+              // A chave do host entra no lobby como a de qualquer um — é assim
+              // que os convidados sabem com quem estão falando.
+              const withKey = lobbyPlayersRef.current.map((lp) =>
+                lp.id === 0 ? { ...lp, publicKey: identity.publicKey } : lp
+              );
+              lobbyPlayersRef.current = withKey;
+              setLobbyPlayers(withKey);
               channel.track({ playerId: 0, name: playerName });
               // Push state right away so guests recover fast after we return,
               // and resume the bot loop in case it was a bot's turn.
@@ -749,7 +861,11 @@ export function useMultiplayer(
 
               const sendJoin = () => {
                 if (myPlayerIdRef.current !== null) return;
-                send('join', { clientId: clientIdRef.current, name: playerName });
+                send('join', {
+                  clientId: clientIdRef.current,
+                  name: playerName,
+                  publicKey: identity.publicKey,
+                });
               };
               sendJoin();
               if (retryInterval) clearInterval(retryInterval);
@@ -763,6 +879,7 @@ export function useMultiplayer(
                 }
               }, 30000);
             }
+            });
           } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
             // Don't give up: tear the channel down and rebuild with backoff.
             // Mobile browsers kill the socket whenever the tab is backgrounded.

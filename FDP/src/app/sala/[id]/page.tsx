@@ -1,5 +1,5 @@
 'use client';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMultiplayer } from '../../../hooks/useMultiplayer';
 import { useGame } from '../../../hooks/useGame';
@@ -15,6 +15,13 @@ import { playSound } from '../../../lib/sounds';
 interface PageProps {
   params: Promise<{ id: string }>;
 }
+
+// Leitores de sessionStorage pro `useSyncExternalStore`. Nada aqui muda sem um
+// reload, então o subscribe é um no-op de propósito.
+const noSubscribe = () => () => {};
+const readStoredName = () => sessionStorage.getItem('fdp-name');
+const readHostRoom = () => sessionStorage.getItem('fdp-host-room');
+const readServerName = () => null;
 
 interface ChatWidgetProps {
   messages: ChatMessage[];
@@ -139,18 +146,24 @@ export default function SalaPage({ params }: PageProps) {
   const { id: roomCode } = use(params);
   const router = useRouter();
 
-  const [playerName, setPlayerName] = useState<string | null>(() => {
-    if (typeof window !== 'undefined') return sessionStorage.getItem('fdp-name');
-    return null;
-  });
+  // Ler sessionStorage direto no `useState` faz o servidor renderizar uma
+  // árvore (sem nome, não-anfitrião) e o cliente outra — é a origem do
+  // "hydration failed". `useSyncExternalStore` dá o valor do servidor no
+  // primeiro passe e o do navegador logo depois, sem discussão.
+  const storedName = useSyncExternalStore(noSubscribe, readStoredName, readServerName);
+  const storedHostRoom = useSyncExternalStore(noSubscribe, readHostRoom, readServerName);
 
-  const [nameInput, setNameInput] = useState<string | null>(playerName);
+  const [typedName, setTypedName] = useState<string | null>(null);
+  // Quem já tem nome guardado entra direto; quem não tem cai no formulário.
+  const nameInput = typedName ?? storedName;
+  const setNameInput = setTypedName;
+  const playerName = nameInput;
+  const setPlayerName = setTypedName;
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [roundLimit, setRoundLimit] = useState<number | null>(null);
   const [showPlayers, setShowPlayers] = useState(false);
 
-  const initialIsHost =
-    typeof window !== 'undefined' && sessionStorage.getItem('fdp-host-room') === roomCode;
+  const initialIsHost = storedHostRoom === roomCode;
 
   const mp = useMultiplayer(roomCode, nameInput, initialIsHost);
   // Live flag: the host can change mid-game if the original one walks out.

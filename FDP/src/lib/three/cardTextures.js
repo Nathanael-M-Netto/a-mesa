@@ -40,13 +40,14 @@ export function getCardBack() {
   c.width = c.height = SIZE;
   const ctx = c.getContext('2d');
 
-  // Background
-  ctx.fillStyle = '#123527';
+  // Verso do baralho da casa: madeira gasta, combinando com o tampo do bar
+  // (o verde de feltro ficou com o projeto Cassino).
+  ctx.fillStyle = '#5a3520';
   roundRect(ctx, 2, 2, SIZE - 4, SIZE - 4, SIZE * 0.08);
   ctx.fill();
 
   // Baralho de boteco: trama discreta e quente, sem o antigo visual "cyber".
-  ctx.strokeStyle = 'rgba(201,165,90,0.13)';
+  ctx.strokeStyle = 'rgba(230,169,66,0.15)';
   ctx.lineWidth = 1;
   const step = SIZE / 8;
   for (let i = 0; i <= SIZE; i += step) {
@@ -55,13 +56,13 @@ export function getCardBack() {
   }
 
   // FDP logo
-  ctx.fillStyle   = '#e0bd70';
+  ctx.fillStyle   = '#f0bb5c';
   ctx.font        = `bold ${SIZE * 0.22}px serif`;
   ctx.textAlign   = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('FDP', SIZE / 2, SIZE * 0.52);
 
-  ctx.strokeStyle = 'rgba(234,217,172,0.58)';
+  ctx.strokeStyle = 'rgba(243,230,205,0.6)';
   ctx.lineWidth   = 4;
   roundRect(ctx, 4, 4, SIZE - 8, SIZE - 8, SIZE * 0.07);
   ctx.stroke();

@@ -162,9 +162,15 @@ export function GameBoard3D({
           ? 'ring-2 ring-gold/85'
           : isWinner ? 'ring-2 ring-green-400/80' : '';
 
-        // Clamp so badges never leave the viewport
-        const bx = Math.max(60, Math.min((typeof window !== 'undefined' ? window.innerWidth : 400) - 60, pos.x));
-        const by = Math.max(50, Math.min((typeof window !== 'undefined' ? window.innerHeight : 800) - 20, pos.y - 8));
+        // A sua cadeira é a de baixo, e a plaquinha sobe a partir dela — indo
+        // parar bem no meio do feltro, em cima das cartas da vaza. Só a sua
+        // sai pro lado; as dos outros ficam acima do assento, que é onde a
+        // gente espera ver o nome de quem está sentado ali.
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 400;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        const rawX = isHuman ? pos.x - Math.min(190, vw * 0.28) : pos.x;
+        const bx = Math.max(60, Math.min(vw - 60, rawX));
+        const by = Math.max(50, Math.min(vh - 20, pos.y - 8));
 
         return (
           <div

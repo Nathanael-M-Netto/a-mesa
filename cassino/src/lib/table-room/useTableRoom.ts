@@ -101,6 +101,17 @@ export function useTableRoom(
   const [chatMutedFor, setChatMutedFor] = useState(0);
   const [gameView, setGameView] = useState<OnlineGameView | null>(null);
 
+  // O hook é montado com `code = null` (antes de o jogador escolher o modo),
+  // então `useState(initialIsHost)` congelava `false`. Quem clicava em CRIAR
+  // SALA seguia marcado como convidado e ficava esperando um anfitrião que não
+  // existia. A cada sala nova o papel volta a valer o que a entrada pediu; a
+  // sucessão de host durante a partida continua livre para mudar isso depois.
+  const [hostSessionCode, setHostSessionCode] = useState(code);
+  if (hostSessionCode !== code) {
+    setHostSessionCode(code);
+    setIsHost(initialIsHost);
+  }
+
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const roomRef = useRef<TableRoomSnapshot | null>(null);
   const isHostRef = useRef(initialIsHost);

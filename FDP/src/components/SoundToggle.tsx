@@ -1,14 +1,21 @@
 'use client';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { isMuted, setMuted } from '../lib/sounds';
 
+// Mesma história do MusicToggle: preferência fora do React, lida sem quebrar
+// a hidratação.
+const noSubscribe = () => () => {};
+const serverSnapshot = () => false;
+
 export function SoundToggle({ className = '' }: { className?: string }) {
-  const [muted, setMutedState] = useState(() => typeof window !== 'undefined' && isMuted());
+  const stored = useSyncExternalStore(noSubscribe, isMuted, serverSnapshot);
+  const [clicked, setClicked] = useState<boolean | null>(null);
+  const muted = clicked ?? stored;
 
   const toggle = () => {
     const next = !muted;
     setMuted(next);
-    setMutedState(next);
+    setClicked(next);
   };
 
   return (

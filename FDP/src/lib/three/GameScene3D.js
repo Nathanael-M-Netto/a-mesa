@@ -190,8 +190,11 @@ export class GameScene3D {
     const portrait = h > w;
     this._portrait = portrait;
     if (portrait) {
-      this._camera.position.set(0, 11.5, 18);
-      this._camera.fov = 62;
+      // A câmera estava a ~21 de distância: a mesa ocupava menos da metade da
+      // tela e os assentos projetavam quase no mesmo ponto, empilhando as
+      // plaquinhas de nome uma por cima da outra.
+      this._camera.position.set(0, 8.4, 12.6);
+      this._camera.fov = 60;
     } else {
       this._camera.position.set(0, 7.4, 10.8);
       this._camera.fov = 52;
@@ -202,14 +205,22 @@ export class GameScene3D {
   }
 
   _initLights() {
-    this._scene.add(new THREE.HemisphereLight(0xffe1a6, 0x120b08, 1.25));
+    // Clima de bar aberto, não de sala de jogo fechada: o hemisférico sobe e o
+    // chão para de ser um buraco preto, então a madeira aparece inteira.
+    this._scene.add(new THREE.HemisphereLight(0xffe8c2, 0x3a2418, 1.9));
 
-    const dir = new THREE.DirectionalLight(0xffddac, 2.3);
+    const dir = new THREE.DirectionalLight(0xffe6c0, 2.6);
     dir.position.set(3, 9, 6);
     dir.castShadow = false;
     this._scene.add(dir);
 
-    const rim = new THREE.DirectionalLight(0xb14320, 0.9);
+    // Preenchimento frontal: sem ele os bonecos e as cartas do jogador ficam
+    // só na silhueta contra a luz do balcão.
+    const fill = new THREE.DirectionalLight(0xffd9a8, 0.85);
+    fill.position.set(-2, 4.5, 9);
+    this._scene.add(fill);
+
+    const rim = new THREE.DirectionalLight(0xc25a2a, 1.0);
     rim.position.set(-5, 2, -3);
     this._scene.add(rim);
   }
@@ -302,8 +313,12 @@ export class GameScene3D {
       const seat   = seats[relIdx] ?? seats[0];
       const isHuman = player.id === humanId;
 
-      // Human always sees their own cards; in round 1 all cards are dealt face-up
-      const showFace = isHuman || round === 1;
+      // Rodada 1 é às cegas: você joga sem saber o que tem na mão e enxerga a
+      // carta de todo mundo. Da rodada 2 em diante inverte — só a sua é aberta.
+      // O 3D dizia `isHuman || round === 1`, que abria justamente a sua carta
+      // na rodada 1; e como o host manda a mão do próprio jogador redigida, o
+      // que apareceria ali nem era a carta de verdade.
+      const showFace = round === 1 ? !isHuman : isHuman;
 
       const hand = player.hand;
       const step = 0.82;

@@ -16,6 +16,12 @@ const noopSubscribe = () => () => {};
 const inviteSnapshot = () =>
   normalizeTableCode(new URLSearchParams(window.location.search).get("room") ?? "");
 const serverInviteSnapshot = () => "";
+// O nome salvo segue o mesmo padrão do convite: ler localStorage direto no
+// `useState` deixava o campo preenchido na tela mas o estado vazio depois de
+// um reload (o servidor renderiza sem localStorage), e aí "JOGAR ONLINE"
+// ficava morto sem motivo aparente.
+const storedNameSnapshot = () => localStorage.getItem(NAME_KEY) ?? "";
+const serverNameSnapshot = () => "";
 
 /**
  * Antes de distribuir, a mesa pergunta: joga sozinho contra a casa ou abre
@@ -33,9 +39,11 @@ export function TableStart({
   onDismiss: () => void;
 }) {
   const invitedCode = useSyncExternalStore(noopSubscribe, inviteSnapshot, serverInviteSnapshot);
-  const [name, setName] = useState(() =>
-    typeof window === "undefined" ? "" : localStorage.getItem(NAME_KEY) ?? "",
-  );
+  const storedName = useSyncExternalStore(noopSubscribe, storedNameSnapshot, serverNameSnapshot);
+  // `null` = ainda não digitou nada nesta visita; vale o nome salvo.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const name = typedName ?? storedName;
+  const setName = setTypedName;
   const [joinCode, setJoinCode] = useState("");
   const [step, setStep] = useState<"auto" | "mode" | "online">("auto");
   const visibleStep = step === "auto" ? (invitedCode ? "online" : "mode") : step;

@@ -490,25 +490,42 @@ export function applyOnlineAction(
     : pokerAction(state, actorId, action);
 }
 
+/**
+ * Tira o baralho do objeto DE VERDADE.
+ *
+ * `Omit<Estado, "shoe">` só existe em tempo de compilação: com `...state` o
+ * `shoe` seguia viajando no broadcast, então qualquer um escutando o canal
+ * sabia a ordem das próximas cartas — trapaça completa no Blackjack e no
+ * Poker. A projeção é a barreira de sigilo; ela precisa remover em runtime.
+ */
+function withoutShoe<T extends { shoe: unknown }>(state: T): Omit<T, "shoe"> {
+  const copy: Partial<T> = { ...state };
+  delete copy.shoe;
+  return copy as Omit<T, "shoe">;
+}
+
 export function projectOnlineGame(state: OnlineGameState, selfId: string | null): OnlineGameView {
   if (state.kind === "blackjack") {
     const revealDealer = state.phase === "settled" || state.phase === "bankrupt";
     return {
-      ...state,
+      ...withoutShoe(state),
       dealer: state.dealer.map((card, index) => revealDealer || index === 0 ? card : null),
       players: state.players.map((player) => ({ ...player, cards: [...player.cards] })),
       selfId,
       canAct: state.actingPlayerId === selfId,
     };
   }
-  const revealAll = state.phase === "settled";
+  const showdown = state.phase === "settled";
   const self = state.players.find((player) => player.id === selfId);
+  // No showdown só abre a mão de quem foi até o fim. Quem correu leva as
+  // cartas embora — mostrar o blefe de quem desistiu entrega leitura de graça
+  // pras próximas mãos, e na mesa de verdade ninguém é obrigado a virar.
   return {
-    ...state,
-    players: state.players.map((player) => ({
-      ...player,
-      cards: player.cards.map((card) => revealAll || player.id === selfId ? card : null),
-    })),
+    ...withoutShoe(state),
+    players: state.players.map((player) => {
+      const open = player.id === selfId || (showdown && !player.folded);
+      return { ...player, cards: player.cards.map((card) => open ? card : null) };
+    }),
     selfId,
     canAct: state.actingPlayerId === selfId,
     toCall: self ? Math.max(0, state.currentBet - self.bet) : 0,

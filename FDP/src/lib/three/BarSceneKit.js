@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 
+// Boteco, não cassino: o tampo é madeira envernizada com a lâmpada batendo
+// no meio. O feltro verde ficou com o projeto Cassino, que é onde ele faz
+// sentido. Tudo aqui subiu de luminosidade — o clima é de bar aberto, não de
+// sala de jogo fechada.
 const PALETTE = {
-  wood: 0x2c160d,
-  woodLight: 0x6b3218,
-  felt: 0x123e2a,
-  feltLight: 0x1c6845,
-  gold: 0xc9a55a,
-  cream: 0xf1dfad,
-  wall: 0x120e0b,
+  wood: 0x43220f,
+  woodLight: 0x8a4a22,
+  felt: 0x7a4a26,       // tampo de madeira
+  feltLight: 0xa9683a,  // o círculo de luz da lâmpada no tampo
+  gold: 0xe6a942,
+  cream: 0xf3e6cd,
+  wall: 0x241710,
 };
 
 function material(color, options = {}) {

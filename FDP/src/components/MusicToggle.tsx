@@ -1,14 +1,21 @@
 'use client';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { isMusicOn, setMusicOn } from '../lib/music';
 
+// A preferência mora fora do React. Lida assim, o servidor e o cliente
+// concordam no primeiro render — ler direto no `useState` quebrava a hidratação.
+const noSubscribe = () => () => {};
+const serverSnapshot = () => false;
+
 export function MusicToggle({ className = '' }: { className?: string }) {
-  const [on, setOn] = useState(() => typeof window !== 'undefined' && isMusicOn());
+  const stored = useSyncExternalStore(noSubscribe, isMusicOn, serverSnapshot);
+  const [clicked, setClicked] = useState<boolean | null>(null);
+  const on = clicked ?? stored;
 
   const toggle = () => {
     const next = !on;
     setMusicOn(next); // the click itself is the gesture that unlocks playback
-    setOn(next);
+    setClicked(next);
   };
 
   return (

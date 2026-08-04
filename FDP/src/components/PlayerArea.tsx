@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Player, Value } from '../lib/types';
 import { CardBack, CardComponent, CardSize } from './CardComponent';
 import { getCardStrength } from '../lib/deck';
@@ -28,6 +28,11 @@ interface PlayerAreaProps {
 }
 
 const HIDE_KEY = 'fdp-hide-hand';
+
+// Preferência guardada fora do React — lida com snapshot pra hidratação bater.
+const noSubscribe = () => () => {};
+const readHidden = () => localStorage.getItem(HIDE_KEY) === '1';
+const serverHidden = () => false;
 
 const AVATAR_COLORS = ['#3a5a4a', '#5a3a3a', '#3a4a5a', '#4a5a3a', '#5a4a3a', '#4a3a5a', '#5a5a3a', '#3a5a5a'];
 
@@ -90,15 +95,15 @@ export function PlayerArea({
 }: PlayerAreaProps) {
   // Privacy toggle: keep the hand hidden and only reveal while pressing/hovering.
   // Off by default (cards stay face up); the choice persists between rounds.
-  const [hidden, setHidden] = useState(
-    () => typeof window !== 'undefined' && localStorage.getItem(HIDE_KEY) === '1'
-  );
+  const stored = useSyncExternalStore(noSubscribe, readHidden, serverHidden);
+  const [clicked, setClicked] = useState<boolean | null>(null);
+  const hidden = clicked ?? stored;
   const [peeking, setPeeking] = useState(false);
-  const toggleHidden = () =>
-    setHidden((v) => {
-      if (typeof window !== 'undefined') localStorage.setItem(HIDE_KEY, v ? '0' : '1');
-      return !v;
-    });
+  const toggleHidden = () => {
+    const next = !hidden;
+    localStorage.setItem(HIDE_KEY, next ? '1' : '0');
+    setClicked(next);
+  };
 
   const sortedHand = manilhaValue
     ? [...player.hand].sort((a, b) => getCardStrength(b, manilhaValue) - getCardStrength(a, manilhaValue))
