@@ -4,6 +4,7 @@
  * Called from GameBoard3D.tsx via syncState() on every game state change.
  */
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { getCardBack, getCardFace, disposeCardTextures } from './cardTextures.js';
 import {
   createBarGuest,
@@ -137,6 +138,10 @@ export class GameScene3D {
     this._rafId     = null;
     this._humanId   = 0;
     this._prevState = null;
+    this._povAnchor = new THREE.Vector3();
+    this._povTarget = new THREE.Vector3();
+    this._lean      = 0;
+    this._controls  = null;
 
     /** Set from GameBoard3D: (cardId) => void */
     this.onCardClick = null;
@@ -182,26 +187,63 @@ export class GameScene3D {
   _initCamera() {
     const { clientWidth: w, clientHeight: h } = this._canvas;
     const portrait = h > w;
-    this._camera = new THREE.PerspectiveCamera(portrait ? 62 : 52, w / h, 0.1, 40);
+    this._camera = new THREE.PerspectiveCamera(portrait ? 56 : 50, w / h, 0.1, 40);
     this._setCameraForAspect(w, h);
+
+    // Você está *sentado* na mesa, não olhando de cima. A cadeira não anda,
+    // mas a cabeça vira: a órbita é curta e o pan é desligado, mesmo padrão
+    // do Cassino, senão dá pra sair voando pra fora do bar.
+    this._controls = new OrbitControls(this._camera, this._canvas);
+    this._controls.enableDamping = true;
+    this._controls.dampingFactor = 0.085;
+    this._controls.enablePan = false;
+    this._controls.minDistance = 3.2;
+    this._controls.maxDistance = 8.6;
+    this._controls.minPolarAngle = 0.62;
+    this._controls.maxPolarAngle = 1.34;
+    this._controls.rotateSpeed = 0.32;
+    this._controls.target.copy(this._povTarget);
+    this._controls.update();
   }
 
   _setCameraForAspect(w, h) {
     const portrait = h > w;
     this._portrait = portrait;
+    // POV do assento de baixo (SEATS[*][0] = { x: 0, z: 2.8 }): a câmera fica
+    // logo atrás e um pouco acima do seu ombro, com o balcão do bar à frente.
     if (portrait) {
-      // A câmera estava a ~21 de distância: a mesa ocupava menos da metade da
-      // tela e os assentos projetavam quase no mesmo ponto, empilhando as
-      // plaquinhas de nome uma por cima da outra.
-      this._camera.position.set(0, 8.4, 12.6);
-      this._camera.fov = 60;
+      this._povAnchor.set(0, 3.35, 7.65);
+      this._povTarget.set(0, 0.92, -0.75);
+      this._camera.fov = 54;
     } else {
-      this._camera.position.set(0, 7.4, 10.8);
-      this._camera.fov = 52;
+      this._povAnchor.set(0, 3.05, 7.05);
+      this._povTarget.set(0, 0.92, -0.85);
+      this._camera.fov = 49;
     }
-    this._camera.lookAt(0, portrait ? 0 : 0.25, -0.9);
+    this._camera.position.copy(this._povAnchor);
     this._camera.aspect = w / h;
     this._camera.updateProjectionMatrix();
+    if (this._controls) {
+      this._controls.target.copy(this._povTarget);
+      this._controls.update();
+    }
+    this._camera.lookAt(this._povTarget);
+  }
+
+  /**
+   * Debruçar na mesa: empurra o corpo na direção do olhar sem tirar a cadeira
+   * do lugar. É o "zoom" que o Cassino já usa — dá pra ler o vinco da carta
+   * sem virar câmera de drone.
+   */
+  setLeaned(leaned) {
+    this._lean = leaned ? 0.85 : 0;
+    if (!this._controls) return;
+    const direction = new THREE.Vector3()
+      .subVectors(this._povTarget, this._povAnchor)
+      .normalize();
+    this._camera.position.copy(this._povAnchor).addScaledVector(direction, this._lean);
+    this._controls.target.copy(this._povTarget);
+    this._controls.update();
   }
 
   _initLights() {
@@ -308,6 +350,10 @@ export class GameScene3D {
     // ── Player hands ────────────────────────────────────────────────────────
     for (const player of activePlayers) {
       if (player.eliminated) continue;
+      // A sua mão não deita na mesa: ela fica no leque da UI, embaixo, como
+      // em qualquer jogo de carta — e como o Cassino já faz. Da cadeira, o
+      // que você vê da mesa é o baralho dos outros e a vaza no meio.
+      if (player.id === humanId) continue;
 
       const relIdx = (activePlayers.indexOf(player) - humanIdx + n) % n;
       const seat   = seats[relIdx] ?? seats[0];
@@ -508,6 +554,7 @@ export class GameScene3D {
           avatar.userData.head.rotation.y = Math.sin(elapsed * 0.55 + avatar.userData.phase) * 0.08;
         }
       }
+      this._controls?.update();
       this._renderer.render(this._scene, this._camera);
     };
     tick();
@@ -516,6 +563,7 @@ export class GameScene3D {
   // ── Cleanup ───────────────────────────────────────────────────────────────
   dispose() {
     cancelAnimationFrame(this._rafId);
+    this._controls?.dispose();
     this._ro?.disconnect();
     for (const { mesh } of this._cards.values()) {
       this._scene.remove(mesh.group);

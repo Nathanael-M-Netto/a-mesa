@@ -4,6 +4,7 @@ import { GameState, Reaction } from '../lib/types';
 import { GameScene3D } from '../lib/three/GameScene3D.js';
 import { BidPanel } from './BidPanel';
 import { RoundSummary } from './RoundSummary';
+import { PlayerArea } from './PlayerArea';
 
 export interface GameBoard3DProps {
   state: GameState;
@@ -108,6 +109,7 @@ export function GameBoard3D({
   }
 
   const activePlayers = players.filter(p => !p.eliminated);
+  const human = players.find(p => p.id === humanId);
   const biddedPlayers = activePlayers.filter(p => p.bid !== null);
   const totalBids     = biddedPlayers.reduce((s, p) => s + p.bid!, 0);
   const tentoDiff     = totalBids - round;
@@ -152,6 +154,10 @@ export function GameBoard3D({
       {activePlayers.map(player => {
         const pos = seatPositions.get(player.id);
         if (!pos) return null;
+        // Da sua cadeira você não vê a sua própria plaquinha — ela só brigava
+        // por espaço com a do vizinho. Seus tentos e vidas ficam na barra de
+        // baixo, junto do leque.
+        if (player.id === humanId) return null;
         const isHuman      = player.id === humanId;
         const isDealer     = player.id === dealerPlayerId;
         const isBidding    = phase === 'bidding' && player.id === currentBidderId;
@@ -162,14 +168,10 @@ export function GameBoard3D({
           ? 'ring-2 ring-gold/85'
           : isWinner ? 'ring-2 ring-green-400/80' : '';
 
-        // A sua cadeira é a de baixo, e a plaquinha sobe a partir dela — indo
-        // parar bem no meio do feltro, em cima das cartas da vaza. Só a sua
-        // sai pro lado; as dos outros ficam acima do assento, que é onde a
-        // gente espera ver o nome de quem está sentado ali.
+        // Clamp so badges never leave the viewport
         const vw = typeof window !== 'undefined' ? window.innerWidth : 400;
         const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-        const rawX = isHuman ? pos.x - Math.min(190, vw * 0.28) : pos.x;
-        const bx = Math.max(60, Math.min(vw - 60, rawX));
+        const bx = Math.max(60, Math.min(vw - 60, pos.x));
         const by = Math.max(50, Math.min(vh - 20, pos.y - 8));
 
         return (
@@ -274,6 +276,45 @@ export function GameBoard3D({
           <div className="bg-ink/75 backdrop-blur-sm rounded-xl px-3 py-1.5 border border-gold/40 flex items-center gap-2">
             <span className="text-cream/55 text-[10px] uppercase tracking-widest">Manilha</span>
             <span className="text-gold font-display font-black text-lg">{manilhaValue}</span>
+          </div>
+        )}
+
+        {/* ── Sua mão, no leque da UI ─────────────────────────────────────────
+            Antes as suas cartas ficavam deitadas no tampo 3D, longe e de lado.
+            Da cadeira você segura a mão na sua frente — então ela vem pra cá,
+            do mesmo jeito que no 2D e no Cassino. */}
+        {human && !human.eliminated && human.hand.length > 0 && (
+          <div className="pointer-events-auto flex flex-col items-center gap-1.5 w-full">
+            <div className="flex items-center gap-2.5 text-[11px]">
+              <span className="text-cream/70 font-semibold tracking-wide">{human.name}</span>
+              {human.id === dealerPlayerId && (
+                <span className="bg-gold text-ink text-[8px] font-black px-1.5 py-px rounded-full">CARTEIA</span>
+              )}
+              <span className="flex gap-0.5">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <span key={i} className={`w-2 h-2 rounded-full border ${
+                    i < human.points
+                      ? 'bg-gold border-cream/70'
+                      : 'bg-transparent border-cream/25'
+                  }`} />
+                ))}
+              </span>
+              {human.bid !== null && (
+                <span className="text-cream/60">tentos {human.bid} · fez {human.tricksWon}</span>
+              )}
+            </div>
+            <PlayerArea
+              player={human}
+              isDealer={human.id === dealerPlayerId}
+              isCurrentBidder={phase === 'bidding' && human.id === currentBidderId}
+              isCurrentPlayer={phase === 'playing' && human.id === currentPlayerId}
+              isTrickWinner={phase === 'trick-end' && human.id === trickWinnerId}
+              manilhaValue={manilhaValue}
+              showCards={round > 1}
+              onCardClick={phase === 'playing' && isMyTurn ? onCardPlay : undefined}
+              handOnly
+              hideable
+            />
           </div>
         )}
       </div>
