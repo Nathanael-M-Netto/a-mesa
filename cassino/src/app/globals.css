@@ -1262,6 +1262,9 @@ a:focus-visible {
   .pov-hand { bottom: 119px; }
   .game-controls { right: 50%; bottom: 58px; transform: translateX(50%); }
   .poker-actions { grid-template-columns: repeat(2, minmax(125px, 1fr)); }
+  /* Aqui a grade do poker vira 2×2 e cresce pra cima; com 119px o leque
+     ficava por baixo dos botões, escondendo a própria mão. */
+  .casino-poker .pov-hand { bottom: 182px; }
   .casino-social-dock { bottom: 64px; }
 }
 
@@ -2322,3 +2325,52 @@ a:focus-visible {
   .online-seat-bar article { min-width: 0; padding-block: 3px; }
   .online-seat-bar article small { display: none; }
 }
+
+/* ── Menu de opções da mesa ───────────────────────────────────────
+   Som, jazz, tema e placar moram atrás de uma engrenagem: seis botões
+   soltos no cabeçalho estouravam a largura. Fora do menu ficam só os
+   controles usados no meio da mão — visão 2D/3D e debruçar. */
+.options-menu { position: relative; display: flex; }
+
+.options-trigger {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(217 174 88 / 38%);
+  color: rgb(243 234 215 / 72%);
+  background: rgb(3 6 5 / 62%);
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.options-trigger:hover,
+.options-trigger.is-open {
+  border-color: var(--gold);
+  color: var(--gold-bright);
+  background: rgb(217 174 88 / 12%);
+}
+
+.options-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 7px);
+  right: 0;
+  min-width: 186px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid rgb(217 174 88 / 34%);
+  padding: 11px;
+  background: rgb(3 6 5 / 95%);
+  box-shadow: 0 20px 46px rgb(0 0 0 / 62%);
+  backdrop-filter: blur(10px);
+}
+
+.options-title {
+  margin: 0;
+  color: rgb(243 234 215 / 42%);
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.options-list { display: grid; gap: 6px; }
+.options-list > button { width: 100%; }

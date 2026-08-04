@@ -17,6 +17,7 @@ import { SessionLedger } from "@/components/SessionLedger";
 import { MusicButton } from "@/components/MusicButton";
 import { SoundButton } from "@/components/SoundButton";
 import { ThemeButton } from "@/components/ThemeButton";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { readCasinoProfile } from "@/lib/appearance";
 import {
   canDouble,
@@ -209,10 +210,12 @@ export default function BlackjackPage() {
               {leaned ? "RECOLOCAR" : "DEBRUÇAR"}
             </button>
           )}
-          <button type="button" className="scoreboard-button" onClick={() => setLedgerOpen(true)}>PLACAR</button>
-          <MusicButton />
-          <SoundButton />
-          <ThemeButton theme={theme} onToggle={toggleTheme} />
+          <OptionsMenu>
+            <button type="button" className="scoreboard-button" onClick={() => setLedgerOpen(true)}>PLACAR</button>
+            <MusicButton />
+            <SoundButton />
+            <ThemeButton theme={theme} onToggle={toggleTheme} />
+          </OptionsMenu>
         </div>
       </header>
 

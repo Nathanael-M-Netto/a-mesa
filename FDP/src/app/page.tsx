@@ -10,6 +10,7 @@ import { useGame } from '../hooks/useGame';
 import { maxRoundsFor } from '../lib/game';
 import { GameSurface } from '../components/GameSurface';
 import { FdpLobby3D } from '../components/FdpLobby3D';
+import { HubReturnLink } from '../components/HubReturnLink';
 
 type ViewMode = '2d' | '3d';
 const noopSubscribe = () => () => {};
@@ -106,6 +107,12 @@ export default function Home() {
   return (
     <div className={`fdp-lobby-shell ${viewMode === '3d' ? 'is-3d' : 'is-2d lobby-bg'}`}>
       {viewMode === '3d' && <FdpLobby3D />}
+
+      {/* Quem veio do salão precisa de saída — o Cassino já tinha essa migalha
+          e o FDP não, então dava beco sem volta. */}
+      <div className="absolute top-3 left-4 z-30">
+        <HubReturnLink />
+      </div>
 
       <main className="fdp-lobby-content">
         <div className="fdp-lobby-title">

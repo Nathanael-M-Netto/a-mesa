@@ -67,12 +67,14 @@ export const GAMES: MesaGameDefinition[] = [
       process.env.NEXT_PUBLIC_URL_FDP ??
       "/fdp",
     presentation: {
+      // Boteco, não cassino: madeira e âmbar de chopp. O verde-feltro saiu
+      // do FDP junto com a temática, e ficou só na mesa do Cassino.
       scene: "fodinha",
-      fundo: "#123524",
-      texto: "#f4eddc",
-      acento: "#c9a55a",
-      feltro: "#123f2c",
-      luz: "#e7b95c",
+      fundo: "#2c1c12",
+      texto: "#f3e6cd",
+      acento: "#e6a942",
+      feltro: "#7a4a26",
+      luz: "#ffcf7d",
     },
   },
   {
@@ -208,12 +210,14 @@ export const GAMES: MesaGameDefinition[] = [
       process.env.NEXT_PUBLIC_URL_MINHOCAS ??
       "https://minhocas-2d.vercel.app/",
     presentation: {
+      // Artilharia a céu aberto: entardecer, grama e terra. Antes era verde
+      // escuro com dourado, praticamente o mesmo card do Cassino.
       scene: "minhocas",
-      fundo: "#1e3226",
+      fundo: "#24425c",
       texto: "#eef3e4",
-      acento: "#e8c877",
-      feltro: "#274733",
-      luz: "#f2d98a",
+      acento: "#f2a03d",
+      feltro: "#4a7c32",
+      luz: "#ffd98a",
     },
   },
 ];

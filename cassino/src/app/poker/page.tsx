@@ -21,6 +21,7 @@ import { SessionLedger } from "@/components/SessionLedger";
 import { MusicButton } from "@/components/MusicButton";
 import { SoundButton } from "@/components/SoundButton";
 import { ThemeButton } from "@/components/ThemeButton";
+import { OptionsMenu } from "@/components/OptionsMenu";
 import { playCasinoSound } from "@/lib/audio";
 import { readCasinoProfile } from "@/lib/appearance";
 import { seededRandom, type PlayingCard as CardData } from "@/lib/cards";
@@ -189,10 +190,12 @@ export default function PokerPage() {
               {leaned ? "RECOLOCAR" : "DEBRUÇAR"}
             </button>
           )}
-          <button type="button" className="scoreboard-button" onClick={() => setLedgerOpen(true)}>PLACAR</button>
-          <MusicButton />
-          <SoundButton />
-          <ThemeButton theme={theme} onToggle={toggleTheme} />
+          <OptionsMenu>
+            <button type="button" className="scoreboard-button" onClick={() => setLedgerOpen(true)}>PLACAR</button>
+            <MusicButton />
+            <SoundButton />
+            <ThemeButton theme={theme} onToggle={toggleTheme} />
+          </OptionsMenu>
         </div>
       </header>
 

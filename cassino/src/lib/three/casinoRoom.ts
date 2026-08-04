@@ -1136,10 +1136,9 @@ export class CasinoRoom3D {
         const offset = ((view.houseCards?.length ?? 1) - 1) * 0.32;
         this.addCard(card, Boolean(view.hideHouseHole && index === 1), [index * 0.64 - offset, 1.09, -1.08], index * 0.03, index);
       });
-      (view.playerCards ?? []).forEach((card, index) => {
-        const offset = ((view.playerCards?.length ?? 1) - 1) * 0.32;
-        this.addCard(card, false, [index * 0.64 - offset, 1.1, 1.25], index * 0.035, index + 2);
-      });
+      // A sua mão não deita no feltro: ela vive no leque da UI (`.pov-hand`),
+      // que é onde você realmente segura a carta. Desenhar nos dois lugares
+      // deixava a mesma carta duplicada — uma no tampo e outra embaixo.
       if (view.bet) this.addChipStack(0, 0.58, view.bet, 0xd9ae58);
       this.addChipStack(-2.35, 1.15, view.chips ?? 0, 0xa53239);
       return;
@@ -1149,9 +1148,9 @@ export class CasinoRoom3D {
       const offset = ((view.communityCards?.length ?? 1) - 1) * 0.37;
       this.addCard(card, false, [index * 0.74 - offset, 1.1, -0.02], index * 0.018, index + 2);
     });
-    (view.playerCards ?? []).forEach((card, index) => {
-      this.addCard(card, false, [index * 0.72 - 0.36, 1.1, 1.43], index === 0 ? -0.06 : 0.06, index);
-    });
+    // Idem no poker — e aqui pesa mais: hole card é carta fechada. Deitada no
+    // tampo ela fica exposta a qualquer ângulo de câmera que alguém consiga.
+    // O lugar dela é o leque da UI, só seu.
     (view.houseCards ?? []).forEach((card, index) => {
       this.addCard(card, view.phase !== "settled", [index * 0.72 - 0.36, 1.1, -1.43], index === 0 ? 0.06 : -0.06, index);
     });
