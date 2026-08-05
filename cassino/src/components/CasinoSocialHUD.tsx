@@ -46,25 +46,29 @@ const QUICK_PHRASES = [
   "A conta chegou.",
 ];
 
+// Selos tipográficos, não emoji — a direção da casa é texto em caixa alta.
+// O campo segue chamado `emoji` porque é o token que viaja no canal; renomear
+// quebraria cliente antigo no meio de uma mão.
 const EMOJIS = [
-  { emoji: "😏", label: "EU SEI" },
-  { emoji: "😂", label: "NÃO AGUENTEI" },
-  { emoji: "😱", label: "QUE MÃO" },
-  { emoji: "👏", label: "PALMAS" },
-  { emoji: "🥶", label: "MESA FRIA" },
-  { emoji: "🃏", label: "BLEFE" },
-  { emoji: "🔥", label: "PEGOU FOGO" },
-  { emoji: "👀", label: "DE OLHO" },
-  { emoji: "🤝", label: "RESPEITO" },
-  { emoji: "🥂", label: "BRINDE" },
-  { emoji: "💸", label: "LEVOU TUDO" },
-  { emoji: "🫠", label: "DERRETI" },
+  { emoji: "EU SEI", label: "EU SEI" },
+  { emoji: "NÃO AGUENTEI", label: "NÃO AGUENTEI" },
+  { emoji: "QUE MÃO", label: "QUE MÃO" },
+  { emoji: "PALMAS", label: "PALMAS" },
+  { emoji: "MESA FRIA", label: "MESA FRIA" },
+  { emoji: "BLEFE", label: "BLEFE" },
+  { emoji: "PEGOU FOGO", label: "PEGOU FOGO" },
+  { emoji: "DE OLHO", label: "DE OLHO" },
+  { emoji: "RESPEITO", label: "RESPEITO" },
+  { emoji: "BRINDE", label: "BRINDE" },
+  { emoji: "LEVOU TUDO", label: "LEVOU TUDO" },
+  { emoji: "DERRETI", label: "DERRETI" },
 ];
 
+// O objeto arremessado é 3D de verdade; aqui só o nome dele aparece na UI.
 const THROWN_PROPS: Array<{ prop: CasinoThrownProp; emoji: string; label: string }> = [
-  { prop: "chip", emoji: "🪙", label: "FICHA" },
-  { prop: "card", emoji: "🃏", label: "CARTA" },
-  { prop: "dice", emoji: "🎲", label: "DADO" },
+  { prop: "chip", emoji: "FICHA", label: "FICHA" },
+  { prop: "card", emoji: "CARTA", label: "CARTA" },
+  { prop: "dice", emoji: "DADO", label: "DADO" },
 ];
 
 const TARGETS: CasinoActorId[] = ["ruby", "maya", "marlow"];
@@ -223,7 +227,7 @@ export function useCasinoSocialRoom(mode: CasinoMode): CasinoSocialController {
     const prop = pendingProp;
     const descriptor = THROWN_PROPS.find((item) => item.prop === prop);
     emit({ kind: "throw", sourceId: "self", targetId, value: prop });
-    addStamp(descriptor?.emoji ?? "🪙", `→ ${ACTOR_NAME[targetId]}`);
+    addStamp(descriptor?.emoji ?? "FICHA", `→ ${ACTOR_NAME[targetId]}`);
     setPendingProp(null);
     setWheelOpen(false);
     later(() => {
@@ -304,8 +308,9 @@ export function CasinoSocialHUD({ social }: { social: CasinoSocialController }) 
             className="casino-reaction-stamp"
             style={{ left: `${stamp.left}%`, top: `${stamp.top}%`, rotate: `${stamp.rotate}deg` }}
           >
-            <span>{stamp.emoji}</span>
-            <strong>{stamp.label}</strong>
+            {/* Selo e legenda viraram a mesma palavra quando os emoji saíram —
+                mostrar as duas seria repetir. Fica só o selo. */}
+            <strong>{stamp.label || stamp.emoji}</strong>
           </div>
         ))}
       </div>

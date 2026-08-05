@@ -373,10 +373,18 @@ export class CasinoGuest {
     if (type === "deal") this.setExpression("focus");
   }
 
-  react(emoji: string): void {
-    if (/[😂🤣👏🥂🤝🔥]/u.test(emoji)) this.act(emoji === "👏" ? "applaud" : "laugh");
-    else if (/[😱😵🤯]/u.test(emoji)) this.setExpression("shock");
-    else if (/[😏🤨👀🃏]/u.test(emoji)) this.setExpression("suspicious");
+  /**
+   * O boneco lê o selo que veio no canal e escolhe o gesto. Antes casava com
+   * emoji; agora os selos são palavras, então o casamento é por texto — e
+   * segue tolerante a selo desconhecido (cai no sorriso), pra cliente antigo
+   * não travar a animação.
+   */
+  react(stamp: string): void {
+    const token = stamp.toUpperCase();
+    if (token === "PALMAS") this.act("applaud");
+    else if (/NÃO AGUENTEI|PEGOU FOGO|BRINDE|RESPEITO|CHOREI|PALHAÇO/.test(token)) this.act("laugh");
+    else if (/QUE MÃO|DERRETI|LEVOU TUDO|MORRI/.test(token)) this.setExpression("shock");
+    else if (/EU SEI|DE OLHO|BLEFE|SUSPEITO|MESA FRIA|PEDRA/.test(token)) this.setExpression("suspicious");
     else this.setExpression("smile");
   }
 

@@ -11,7 +11,7 @@ export function DisconnectOverlay({ player, isHost, onRemove }: DisconnectOverla
     <div className="fixed inset-0 z-50 bg-[rgba(7,20,16,0.88)] backdrop-blur-[3px] flex items-center justify-center p-5">
       <div className="w-full max-w-sm text-center flex flex-col items-center gap-5">
         <div className="w-14 h-14 rounded-full border border-danger/50 bg-card-red/10 flex items-center justify-center">
-          <span className="text-2xl">📶</span>
+          <span className="text-danger text-[9px] font-bold tracking-[1.5px] leading-none">SEM<br />SINAL</span>
         </div>
 
         <div className="flex flex-col gap-1.5">

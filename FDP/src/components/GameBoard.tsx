@@ -328,7 +328,7 @@ export function GameBoard({
         {reaction && (
           <span
             key={reaction.id}
-            className="player-reaction-shot absolute -top-2 right-0 z-40 text-3xl drop-shadow-lg pointer-events-none"
+            className="player-reaction-shot absolute -top-2 right-0 z-40 whitespace-nowrap rounded-full border border-gold/50 bg-black/80 px-2 py-0.5 text-[10px] font-bold tracking-[1.5px] text-gold drop-shadow-lg pointer-events-none"
             aria-hidden="true"
           >
             {reaction.emoji}

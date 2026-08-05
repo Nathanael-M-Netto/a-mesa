@@ -62,14 +62,21 @@ const SEATS = {
   ],
 };
 
+/**
+ * O anel foi desenhado pra uma câmera de cima, onde sobrava tela nas laterais.
+ * Da cadeira o cone é bem mais estreito: com x=±3.8 os vizinhos ficavam fora
+ * do quadro e as plaquinhas encostavam na borda. Aperta em todo mundo, e mais
+ * ainda no retrato, que é onde a tela é magra.
+ */
+const SEAT_RING = 0.72;
+
 function seatsForViewport(count, portrait) {
   const seats = SEATS[count] ?? SEATS[4];
-  if (!portrait) return seats;
-  // Keep hands inside the mobile safe frame while avatars remain behind the rail.
+  const squeeze = portrait ? 0.9 : 1;
   return seats.map((seat) => ({
     ...seat,
-    x: seat.x * 0.74,
-    z: seat.z * 0.92,
+    x: seat.x * SEAT_RING * squeeze,
+    z: seat.z * SEAT_RING,
   }));
 }
 
@@ -288,10 +295,13 @@ export class GameScene3D {
         this._avatars.set(player.id, avatar);
       }
 
+      // O boneco senta logo atrás da borda do tampo. O raio acompanha a mesa
+      // encolhida (SEAT_RING): antes ficava em 5.9 × 4.45, fora do quadro da
+      // vista sentada — só apareciam os ombros nas beiradas da tela.
       const direction = new THREE.Vector2(seat.x, seat.z).normalize();
       const ellipseRadius = 1 / Math.sqrt(
-        (direction.x * direction.x) / (5.9 * 5.9)
-        + (direction.y * direction.y) / (4.45 * 4.45),
+        (direction.x * direction.x) / (4.35 * 4.35)
+        + (direction.y * direction.y) / (3.35 * 3.35),
       );
       avatar.position.set(direction.x * ellipseRadius, 0, direction.y * ellipseRadius);
       avatar.lookAt(0, 0.45, 0);

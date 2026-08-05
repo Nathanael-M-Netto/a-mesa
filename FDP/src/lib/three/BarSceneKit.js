@@ -207,11 +207,11 @@ export function createBarTable() {
     material(PALETTE.wood, { roughness: 0.6 }),
     [0, -0.29, 0],
   );
-  body.scale.set(5.36, 1, 3.76);
+  body.scale.set(3.86, 1, 2.71);
 
   const feltGeometry = new THREE.CircleGeometry(1, 64);
   // CircleGeometry lives in XY. After the rotation, Y becomes table depth (Z).
-  feltGeometry.scale(5.08, 3.48, 1);
+  feltGeometry.scale(3.66, 2.51, 1);
   const felt = mesh(
     feltGeometry,
     material(PALETTE.felt, { roughness: 0.94 }),
@@ -220,7 +220,7 @@ export function createBarTable() {
   felt.rotation.x = -Math.PI / 2;
 
   const feltGlowGeometry = new THREE.CircleGeometry(1, 64);
-  feltGlowGeometry.scale(4.62, 3.04, 1);
+  feltGlowGeometry.scale(3.33, 2.19, 1);
   const feltGlow = mesh(
     feltGlowGeometry,
     material(PALETTE.feltLight, {
@@ -233,7 +233,7 @@ export function createBarTable() {
   feltGlow.rotation.x = -Math.PI / 2;
 
   const railGeometry = new THREE.RingGeometry(0.88, 1.07, 64);
-  railGeometry.scale(5.16, 3.55, 1);
+  railGeometry.scale(3.72, 2.56, 1);
   const rail = mesh(
     railGeometry,
     material(PALETTE.woodLight, { roughness: 0.48 }),
@@ -242,7 +242,7 @@ export function createBarTable() {
   rail.rotation.x = -Math.PI / 2;
 
   const inlayGeometry = new THREE.RingGeometry(0.9, 0.925, 64);
-  inlayGeometry.scale(5.08, 3.47, 1);
+  inlayGeometry.scale(3.66, 2.5, 1);
   const inlay = mesh(
     inlayGeometry,
     material(PALETTE.gold, { metalness: 0.55, roughness: 0.32 }),

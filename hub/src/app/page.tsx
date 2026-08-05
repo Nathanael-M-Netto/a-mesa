@@ -22,8 +22,11 @@ function GameCard({ game, index }: { game: Game; index: number }) {
         animationDelay: `${index * 80}ms`,
       }}
     >
+      {/* `min-w-0` porque um item flex não encolhe abaixo da palavra mais
+          longa por padrão: "TESTEMUNHAS" empurrava o selo de status pra fora
+          da borda do card. */}
       <div className="flex items-start justify-between gap-3">
-        <h2 className="font-display text-3xl leading-[0.95]">
+        <h2 className="font-display text-3xl leading-[0.95] min-w-0 break-words">
           {game.marca.split("*")[0]}
           {game.marca.includes("*") && (
             <span style={{ color: palette.acento }}>*</span>
@@ -91,7 +94,7 @@ function GameCard({ game, index }: { game: Game; index: number }) {
         className="text-[10px] font-bold tracking-[0.12em] uppercase opacity-50"
         title="Situação em relação ao motor compartilhado"
       >
-        ⚙ {ENGINE_LABEL[game.engine]}
+        {ENGINE_LABEL[game.engine]}
       </div>
     </article>
   );

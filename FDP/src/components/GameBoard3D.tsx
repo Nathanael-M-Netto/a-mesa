@@ -92,7 +92,7 @@ export function GameBoard3D({
     return (
       <div className="min-h-screen wood-bg flex items-center justify-center p-4">
         <div className="bg-ink/90 border-2 border-gold/45 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl backdrop-blur-sm">
-          <div className="text-6xl mb-4">🏆</div>
+          <div className="font-display text-gold text-sm tracking-[6px] mb-4">FIM DE MESA</div>
           <h2 className="font-display font-black text-cream text-3xl mb-2">
             {winner?.id === humanId ? 'Você venceu!' : `${winner?.name} venceu!`}
           </h2>
@@ -146,7 +146,7 @@ export function GameBoard3D({
           )}
         </div>
         <span className="text-cream/55 text-[10px]">
-          {phase === 'bidding' ? '📋 Decl.' : (phase === 'playing' || phase === 'trick-end') ? '🃏 Jogo' : ''}
+          {phase === 'bidding' ? 'DECLARANDO' : (phase === 'playing' || phase === 'trick-end') ? 'JOGANDO' : ''}
         </span>
       </div>
 
@@ -235,7 +235,7 @@ export function GameBoard3D({
             className="absolute z-30 -translate-x-1/2 -translate-y-full pointer-events-none"
             style={{ left: rx, top: ry - 44 }}
           >
-            <span key={reaction.id} className="player-reaction-shot block text-4xl drop-shadow-lg" aria-hidden="true">
+            <span key={reaction.id} className="player-reaction-shot inline-block whitespace-nowrap rounded-full border border-gold/50 bg-black/80 px-2 py-0.5 text-[10px] font-bold tracking-[1.5px] text-gold drop-shadow-lg" aria-hidden="true">
               {reaction.emoji}
             </span>
           </div>

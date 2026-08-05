@@ -964,8 +964,14 @@ a:focus-visible {
   transform: rotate(45deg);
 }
 
-.casino-reaction-stamp span { font-size: 27px; line-height: 1; }
-.casino-reaction-stamp strong { margin-top: 4px; font-size: 6px; letter-spacing: 0.13em; }
+/* Selo tipográfico: a palavra é o carimbo, não legenda de emoji. */
+.casino-reaction-stamp strong {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
 
 .casino-social-dock {
   position: absolute;
@@ -1020,19 +1026,23 @@ a:focus-visible {
   text-transform: uppercase;
 }
 
+/* Grade de reações: agora são palavras, então duas colunas largas no lugar
+   das seis casinhas quadradas que existiam pra emoji. */
 .casino-emoji-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 3px;
   padding-top: 8px;
 }
 
 .casino-emoji-grid button {
-  min-height: 36px;
+  min-height: 30px;
   border: 1px solid rgb(243 234 215 / 10%);
-  padding: 0;
+  padding: 0 6px;
   background: rgb(243 234 215 / 4%);
-  font-size: 18px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
 }
 
 .casino-emoji-grid button:hover { border-color: var(--gold); background: rgb(217 174 88 / 10%); }
