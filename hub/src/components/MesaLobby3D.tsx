@@ -37,8 +37,8 @@ import { generateRoomCode, normalizeRoomCode } from "@/lib/mesa/room/logic";
 import { useMesaRoom, type MesaIdentity } from "@/lib/mesa/room/useMesaRoom";
 import { MesaRoomPanel } from "./MesaRoomPanel";
 
-// Nítido é o padrão — os outros dois são válvulas de escape de performance.
-const QUALITY_ORDER: StageQuality[] = ["cinematic", "balanced", "performance"];
+import { guessQuality, QualityGovernor, QUALITY_ORDER } from "@/lib/three/autoQuality";
+
 const QUALITY_KEY = "a-mesa-quality";
 
 type ThemeStyle = CSSProperties & {
@@ -349,7 +349,8 @@ export function MesaLobby3D() {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [audioOn, setAudioOn] = useState(false);
-  const [quality, setQuality] = useState<StageQuality>("cinematic");
+  const [quality, setQuality] = useState<StageQuality>("balanced");
+  const governorRef = useRef<QualityGovernor | null>(null);
   const [entryGame, setEntryGame] = useState<Game | null>(null);
   const [roomSetup, setRoomSetup] = useState<{
     code: string;
@@ -460,13 +461,16 @@ export function MesaLobby3D() {
 
   useEffect(() => {
     let alive = true;
+    let stopGovernor: (() => void) | undefined;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Sem preferência salva, o nível sai de um palpite pelo aparelho — abrir
+    // sempre em cinema fazia máquina fraca travar sem nunca cair de nível.
     const storedQuality = localStorage.getItem(QUALITY_KEY);
     const initialQuality = QUALITY_ORDER.includes(storedQuality as StageQuality)
       ? (storedQuality as StageQuality)
-      : "cinematic";
+      : guessQuality();
     setQuality(initialQuality);
     setAudioOn(audioPreference());
 
@@ -489,6 +493,20 @@ export function MesaLobby3D() {
         stage.setPickHandler(selectGame);
         stageRef.current = stage;
         sceneRef.current = scene;
+
+        // O regulador observa o tempo de quadro real e desce um degrau quando
+        // a mesa não sustenta. Nunca sobe sozinho — subir é escolha do dono.
+        const governor = new QualityGovernor({
+          quality: initialQuality,
+          onDowngrade: (next) => {
+            setQuality(next);
+            localStorage.setItem(QUALITY_KEY, next);
+            stageRef.current?.setQuality(next);
+          },
+        });
+        governorRef.current = governor;
+        stopGovernor = stage.addUpdater((frame) => { governor.record(frame.frameMs); });
+
         if (audioPreference()) setAudioOn(restoreMesaAudio());
         setReady(true);
       } catch (error) {
@@ -500,6 +518,8 @@ export function MesaLobby3D() {
     return () => {
       alive = false;
       sceneRef.current = null;
+      stopGovernor?.();
+      governorRef.current = null;
       if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
       stageRef.current?.dispose();
       stageRef.current = null;
@@ -513,6 +533,9 @@ export function MesaLobby3D() {
     setQuality(next);
     localStorage.setItem(QUALITY_KEY, next);
     stageRef.current?.setQuality(next);
+    // Sem isso o regulador seguiria contando quadros ruins do nível anterior e
+    // derrubaria de novo o que o dono acabou de subir.
+    governorRef.current?.setQuality(next);
   };
 
   const toggleAudio = () => {

@@ -10,7 +10,8 @@
     "supabase:check": "npm --prefix .. run supabase:check --",
     "supabase:login": "npm --prefix .. run supabase:login --",
     "supabase:link": "npm --prefix .. run supabase:link --",
-    "supabase:status": "npm --prefix .. run supabase:status --"
+    "supabase:status": "npm --prefix .. run supabase:status --",
+    "test": "tsx --test src/lib/**/*.test.ts"
   },
   "dependencies": {
     "@a-mesa/tabletop-core": "file:../packages/tabletop-core",
@@ -30,6 +31,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.2.11",
     "tailwindcss": "^4",
+    "tsx": "^4.23.8",
     "typescript": "^5"
   },
   "optionalDependencies": {
